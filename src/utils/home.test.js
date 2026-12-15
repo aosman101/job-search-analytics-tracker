@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildTrackerMetrics } from "./applicationMetrics";
 import { dismissKey } from "./dismissals";
-import { buildFocusList, buildWeeks } from "./home";
+import { buildFocusList, buildWeeks, topValues } from "./home";
 
 // A Tuesday.
 const TODAY = "2026-05-26";
@@ -46,5 +46,12 @@ describe("weekly activity", () => {
     expect(weeks.map((week) => week.start)).toEqual(["2026-05-11", "2026-05-18", "2026-05-25"]);
     expect(weeks.map((week) => week.apps.map((app) => app.id))).toEqual([[], [2, 3], [1]]);
     expect(weeks[2].label).toBe("25 May");
+  });
+});
+
+describe("top values", () => {
+  it("counts the most common roles and skips ones Gmail couldn't read", () => {
+    const apps = [{ role: "Data Analyst" }, { role: "Data Engineer " }, { role: "Data Engineer" }, { role: "Role not detected" }, {}];
+    expect(topValues(apps, "role")).toEqual([["Data Engineer", 2], ["Data Analyst", 1]]);
   });
 });
