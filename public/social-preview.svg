@@ -24,7 +24,7 @@
 
   <rect x="690" y="124" width="360" height="130" rx="24" fill="#F8FAFC" stroke="#DBEAFE" stroke-width="3" />
   <text x="724" y="168" fill="#94A3B8" font-family="Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="2">ACTIVE SEARCH</text>
-  <text x="724" y="228" fill="#173756" font-family="Georgia, serif" font-size="54" font-weight="700">61 roles</text>
+  <text x="724" y="228" fill="#173756" font-family="Georgia, serif" font-size="54" font-weight="700">On track</text>
 
   <rect x="690" y="276" width="170" height="112" rx="24" fill="#FFF7ED" stroke="#FED7AA" stroke-width="3" />
   <text x="718" y="317" fill="#C2410C" font-family="Arial, sans-serif" font-size="17" font-weight="700">FOLLOW-UPS</text>
