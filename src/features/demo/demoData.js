@@ -1,36 +1,37 @@
 import { addDays } from "../../utils/dates";
 import { normalizeApplications } from "../../utils/applicationLifecycle";
 
-// Every company here is made up. Dates are stored as days before today, so the
-// demo always looks like a search in progress.
+// Placeholders only. This page is public, so nothing here may name or hint at a
+// company, role, or place the owner applies to. Dates are stored as days before
+// today, so the demo always looks like a search in progress.
 // [company, role, source, location, days ago, status, extras]
 const ROWS = [
-  ["Harbour & Finch", "Data Engineer", "Referral", "London", 24, "Interview", { interviewAfter: 9, stage: "2nd Interview", interviewIn: 2 }],
-  ["Pebble Transit", "Analytics Engineer", "Company Website", "London", 13, "Interview", { interviewAfter: 6, stage: "1st Interview", interviewIn: 5 }],
-  ["Marlow Grid", "Data Engineer", "Referral", "Remote", 38, "Offer", { interviewAfter: 7, offerAfter: 33, stage: "Final Interview" }],
-  ["Quillstone", "Data Analyst", "LinkedIn", "London", 9, "Applied", { followUpIn: -2 }],
-  ["Otter & Vale", "Data Engineer", "LinkedIn", "Manchester", 7, "Applied", { followUpIn: 0 }],
-  ["Brightmoor Health", "Analytics Engineer", "Company Website", "Remote", 16, "Applied", {}],
-  ["Saltmarsh Labs", "Data Engineer", "LinkedIn", "London", 18, "Applied", {}],
-  ["Fernway", "Data Analyst", "Indeed", "Leeds", 5, "Applied", { followUpIn: 2 }],
-  ["Copperlight", "Data Engineer", "Company Website", "London", 3, "Applied", { followUpIn: 4 }],
-  ["Tidewell", "Analytics Engineer", "LinkedIn", "Remote", 1, "Applied", { followUpIn: 6 }],
-  ["Juniper Row", "Data Engineer", "Referral", "London", 0, "Applied", { followUpIn: 7 }],
-  ["Northlark", "Data Engineer", "Referral", "London", 52, "Rejected", { interviewAfter: 10, rejectedAfter: 24, stage: "2nd Interview" }],
-  ["Ashgrove Retail", "Data Analyst", "LinkedIn", "London", 47, "Rejected", { rejectedAfter: 6 }],
-  ["Cinder & Co", "Data Analyst", "Indeed", "Leeds", 45, "Rejected", { rejectedAfter: 12 }],
-  ["Bluepost", "Data Engineer", "LinkedIn", "London", 41, "Rejected", { rejectedAfter: 4 }],
-  ["Larkfield Energy", "Analytics Engineer", "Company Website", "Remote", 40, "Rejected", { interviewAfter: 8, rejectedAfter: 17, stage: "1st Interview" }],
-  ["Maple Circuit", "Data Engineer", "LinkedIn", "Manchester", 33, "Rejected", { rejectedAfter: 9 }],
-  ["Stonebridge Media", "Data Analyst", "LinkedIn", "London", 27, "Rejected", { rejectedAfter: 5 }],
-  ["Willow Freight", "Data Engineer", "Indeed", "London", 20, "Rejected", { rejectedAfter: 11 }],
-  ["Redfern Games", "Data Analyst", "LinkedIn", "Remote", 55, "Ghosted", {}],
-  ["Hollow Pine", "Data Engineer", "LinkedIn", "London", 48, "Ghosted", { chasedAfter: 8 }],
-  ["Kestrel Foods", "Data Analyst", "Indeed", "Leeds", 44, "Ghosted", {}],
-  ["Ember Street", "Data Engineer", "LinkedIn", "London", 36, "Ghosted", {}],
-  ["Lanternhouse", "Analytics Engineer", "LinkedIn", "Remote", 31, "Ghosted", {}],
-  ["Oakhurst Mutual", "Data Analyst", "Indeed", "London", 29, "Ghosted", {}],
-  ["Violet Harbour", "Data Analyst", "LinkedIn", "London", 34, "Withdrawn", {}],
+  ["Company A", "Role 1", "Referral", "Location 1", 24, "Interview", { interviewAfter: 9, stage: "2nd Interview", interviewIn: 2 }],
+  ["Company B", "Role 3", "Company Website", "Location 1", 13, "Interview", { interviewAfter: 6, stage: "1st Interview", interviewIn: 5 }],
+  ["Company C", "Role 1", "Referral", "Location 2", 38, "Offer", { interviewAfter: 7, offerAfter: 33, stage: "Final Interview" }],
+  ["Company D", "Role 2", "Job board", "Location 1", 9, "Applied", { followUpIn: -2 }],
+  ["Company E", "Role 1", "Job board", "Location 3", 7, "Applied", { followUpIn: 0 }],
+  ["Company F", "Role 3", "Company Website", "Location 2", 16, "Applied", {}],
+  ["Company G", "Role 1", "Job board", "Location 1", 18, "Applied", {}],
+  ["Company H", "Role 2", "Recruiter", "Location 4", 5, "Applied", { followUpIn: 2 }],
+  ["Company I", "Role 1", "Company Website", "Location 1", 3, "Applied", { followUpIn: 4 }],
+  ["Company J", "Role 3", "Job board", "Location 2", 1, "Applied", { followUpIn: 6 }],
+  ["Company K", "Role 1", "Referral", "Location 1", 0, "Applied", { followUpIn: 7 }],
+  ["Company L", "Role 1", "Referral", "Location 1", 52, "Rejected", { interviewAfter: 10, rejectedAfter: 24, stage: "2nd Interview" }],
+  ["Company M", "Role 2", "Job board", "Location 1", 47, "Rejected", { rejectedAfter: 6 }],
+  ["Company N", "Role 2", "Recruiter", "Location 4", 45, "Rejected", { rejectedAfter: 12 }],
+  ["Company O", "Role 1", "Job board", "Location 1", 41, "Rejected", { rejectedAfter: 4 }],
+  ["Company P", "Role 3", "Company Website", "Location 2", 40, "Rejected", { interviewAfter: 8, rejectedAfter: 17, stage: "1st Interview" }],
+  ["Company Q", "Role 1", "Job board", "Location 3", 33, "Rejected", { rejectedAfter: 9 }],
+  ["Company R", "Role 2", "Job board", "Location 1", 27, "Rejected", { rejectedAfter: 5 }],
+  ["Company S", "Role 1", "Recruiter", "Location 1", 20, "Rejected", { rejectedAfter: 11 }],
+  ["Company T", "Role 2", "Job board", "Location 2", 55, "Ghosted", {}],
+  ["Company U", "Role 1", "Job board", "Location 1", 48, "Ghosted", { chasedAfter: 8 }],
+  ["Company V", "Role 2", "Recruiter", "Location 4", 44, "Ghosted", {}],
+  ["Company W", "Role 1", "Job board", "Location 1", 36, "Ghosted", {}],
+  ["Company X", "Role 3", "Job board", "Location 2", 31, "Ghosted", {}],
+  ["Company Y", "Role 2", "Recruiter", "Location 1", 29, "Ghosted", {}],
+  ["Company Z", "Role 2", "Job board", "Location 1", 34, "Withdrawn", {}],
 ];
 
 export function buildDemoApps(today) {

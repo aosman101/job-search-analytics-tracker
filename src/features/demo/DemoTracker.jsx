@@ -15,6 +15,13 @@ const AnalyticsView = lazy(() => import("../analytics/AnalyticsView"));
 const TABS = ["Home", "Applications", "Pipeline", "Analytics"];
 const LIST_ROWS = 8;
 
+const ABOUT = {
+  Home: "Home turns the whole search into a short to-do list. It picks out what needs a reply today and puts the buttons to deal with it right there.",
+  Applications: "Every application lives here. Search it, filter it by status, and open one to see its timeline from first contact to outcome.",
+  Pipeline: "Pipeline is the work queue: follow-ups due, interviews coming up, and anything close to going quiet, in the order to tackle them.",
+  Analytics: "Analytics shows what's working: how many applications get a reply, how long replies take, and which sources lead to interviews.",
+};
+
 const STEPS = [
   { id: "followup", label: "Log a follow-up", hint: "Press Messaged on anything in Do next.", tab: "Home" },
   { id: "interview", label: "Land an interview", hint: "Open an application and move it to Interview.", tab: "Applications" },
@@ -33,7 +40,7 @@ function DemoDialog({ label, onClose, children }) {
 }
 
 /**
- * The real tracker screens running on made-up applications. Everything lives in
+ * The real tracker screens running on placeholder applications. Everything lives in
  * this component's state: nothing is read from or written to storage, and the
  * Gmail sync is never mounted, so it can't touch the owner's data.
  */
@@ -127,9 +134,11 @@ export default function DemoTracker({ theme }) {
               <button key={name} type="button" className="segmented__option" aria-pressed={tab === name} onClick={() => goTo(name)}>{name}</button>
             ))}
           </div>
-          <span className="demo-bar__note">Made-up data, nothing is saved</span>
+          <span className="demo-bar__note">Placeholder data, not my applications</span>
           <button type="button" className="soft-button" onClick={reset}>Start over</button>
         </div>
+
+        <p className="demo-about">{ABOUT[tab]}</p>
 
         {tab === "Home" && (
           <HomeView
@@ -248,13 +257,13 @@ export default function DemoTracker({ theme }) {
           {(close) => (
             <form onSubmit={(event) => add(event, close)}>
               <h3 className="visit-dialog__title">Add an application</h3>
-              <p className="visit-dialog__text">Make one up. It stays on this page and disappears when you leave.</p>
+              <p className="visit-dialog__text">Type anything. It stays on this page and disappears when you leave.</p>
               <label className="field"><span className="field__label">Company</span><input className="field__control" name="company" required maxLength={40} /></label>
-              <label className="field"><span className="field__label">Role</span><input className="field__control" name="role" required maxLength={60} defaultValue="Data Engineer" /></label>
+              <label className="field"><span className="field__label">Role</span><input className="field__control" name="role" required maxLength={60} /></label>
               <label className="field">
                 <span className="field__label">Source</span>
                 <select className="field__control" name="source">
-                  {["LinkedIn", "Referral", "Company Website", "Indeed"].map((name) => <option key={name}>{name}</option>)}
+                  {["Job board", "Recruiter", "Referral", "Company Website"].map((name) => <option key={name}>{name}</option>)}
                 </select>
               </label>
               <div className="visit-dialog__actions">

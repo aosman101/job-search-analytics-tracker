@@ -13,7 +13,8 @@ const JobTracker = lazy(() => import("./JobTracker"));
 const DemoTracker = lazy(() => import("./features/demo/DemoTracker"));
 
 const FACTS = [
-  { title: "No server", text: "The tracker is a static React page. Applications live in the owner's browser, with a backup they can export." },
+  { title: "Built for daily use", text: "Five screens cover the whole search: Home, Job Search, Pipeline, Analytics, and Interview Prep, with light and dark themes, keyboard shortcuts, and a phone layout." },
+  { title: "No server", text: "The tracker is a static React page. Data lives in the owner's browser, with a backup they can export." },
   { title: "Real data stays locked", text: "The starting dataset is encrypted with AES-GCM and only opens with the owner's password." },
   { title: "Email does the typing", text: "An optional Gmail sync logs confirmations, interviews and rejections. The sorting happens in the browser." },
 ];
@@ -92,8 +93,8 @@ export default function App() {
           </div>
           <h1 className="visit-title">Know where every application stands</h1>
           <p className="visit-copy">
-            I built this to run my own job search. My real data is private, but the app below is
-            live: the same screens, filled with made-up applications. Go ahead and change things.
+            I designed and built this tracker myself. Look around and try it: these are the real
+            screens, filled with placeholders. My own applications are private and never shown here.
           </p>
         </div>
       </header>
