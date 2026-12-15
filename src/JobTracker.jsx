@@ -485,10 +485,10 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
 
     // Restore at its original position so the list order survives an undo.
     const undo = () => {
-      const restored = [...updated];
+      // Built from the current list so edits made since the delete survive.
+      const restored = [...appsRef.current];
       restored.splice(Math.max(0, removedIndex), 0, removed);
-      setApps(restored);
-      persistToStorage(restored);
+      commitApps(restored);
       showToast(`Restored ${removed.company}`);
     };
     showToast(`Removed ${removed?.company || "application"}.`, "success", removed ? { label: "Undo", run: undo } : null);

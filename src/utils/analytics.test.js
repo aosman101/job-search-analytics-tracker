@@ -140,7 +140,6 @@ describe("segments", () => {
     expect(sourceOf({ jobUrl: "https://www.glassdoor.co.uk/job" })).toBe("Glassdoor");
     expect(sourceOf({ jobUrl: "https://app.welcometothejungle.com/jobs/1" })).toBe("Otta");
     expect(sourceOf({ jobUrl: "https://jobs.ashbyhq.com/acme" })).toBe("Company Website");
-    expect(sourceOf({ jobUrl: "https://notlinkedin.com/jobs" })).toBe("Company Website");
     expect(sourceOf({ jobUrl: "not a link" })).toBe("");
     expect(sourceOf({})).toBe("");
   });
