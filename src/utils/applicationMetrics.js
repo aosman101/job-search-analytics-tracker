@@ -1,6 +1,6 @@
-import { CLOSED_STATUSES, GHOST_DAYS, SECURED_STATUS, STATUS_CONFIG, hasKnownRole, reachedOffer } from "../constants";
+import { CLOSED_STATUSES, GHOST_DAYS, SECURED_STATUS, hasKnownRole, reachedOffer } from "../constants";
 import { lastContactDate } from "./applicationLifecycle";
-import { addDays, daysBetween, daysSince, isWeekend, isWithinPastDays, relativeDay, todayISO } from "./dates";
+import { addDays, daysBetween, daysSince, isWithinPastDays, relativeDay, todayISO } from "./dates";
 
 export const STAGE_DEPTH = {
   "": 0,
@@ -70,11 +70,6 @@ export function buildTrackerMetrics(apps, options = {}) {
       !app.followUpStatus,
   );
   const rejectedApps = apps.filter((app) => app.status === "Rejected");
-  const rejectionsByStage = rejectedApps.reduce((acc, app) => {
-    const key = app.interviewStage || "No Interview";
-    acc[key] = (acc[key] || 0) + 1;
-    return acc;
-  }, {});
   const rejectionDurations = rejectedApps
     .map((app) => {
       if (!app.dateApplied || !app.rejectedAt) return null;
@@ -87,61 +82,17 @@ export function buildTrackerMetrics(apps, options = {}) {
       return daysBetween(app.dateApplied, app.interviewStartedAt);
     })
     .filter((value) => typeof value === "number" && value >= 0);
-  const openDurations = openApps
-    .map((app) => daysSince(app.dateApplied, now))
-    .filter((value) => typeof value === "number" && value >= 0);
-
-  const byMonth = apps.reduce((acc, app) => {
-    const month = app.dateApplied?.slice(0, 7) || "Unknown";
-    acc[month] = (acc[month] || 0) + 1;
-    return acc;
-  }, {});
-  const last28 = Array.from({ length: 4 }, (_, index) => {
-    const end = new Date(now);
-    end.setDate(end.getDate() - (3 - index) * 7);
-    const start = new Date(end);
-    start.setDate(start.getDate() - 6);
-    const startISO = todayISO(start);
-    const endISO = todayISO(end);
-    return {
-      week: `${start.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}`,
-      applied: apps.filter((app) => app.dateApplied >= startISO && app.dateApplied <= endISO).length,
-      responses: apps.filter((app) => {
-        const statusDate = app.statusUpdatedAt || app.updatedAt || "";
-        return statusDate >= startISO && statusDate <= endISO && heardBack(app);
-      }).length,
-    };
-  });
   const atRiskApps = sorted.filter((app) => {
     const remaining = daysUntilGhost(app, now);
     return remaining !== null && remaining > 0 && remaining <= 7;
-  }).slice(0, 6);
-  const staleApps = sorted
-    .filter((app) => openApps.includes(app))
-    .filter((app) => daysSince(app.updatedAt || app.statusUpdatedAt || app.dateApplied, now) >= 10)
-    .slice(0, 8);
+  });
   const unscheduledFollowUps = sorted
     .filter((app) => ["Applied", "Follow-Up"].includes(app.status))
-    .filter((app) => !app.followUpDate && daysSince(app.dateApplied, now) >= 5)
-    .slice(0, 8);
+    .filter((app) => !app.followUpDate && daysSince(app.dateApplied, now) >= 5);
   const stalledInterviews = sorted
     .filter((app) => !CLOSED_STATUSES.includes(app.status) && (app.status === "Interview" || app.interviewStage))
-    .filter((app) => daysSince(app.updatedAt || app.statusUpdatedAt || app.interviewStartedAt || app.dateApplied, now) >= 7)
-    .slice(0, 8);
+    .filter((app) => daysSince(app.updatedAt || app.statusUpdatedAt || app.interviewStartedAt || app.dateApplied, now) >= 7);
   const freshThisWeek = apps.filter((app) => isWithinPastDays(app.dateApplied, 7, now)).length;
-  const pipelineScore = Math.max(
-    0,
-    Math.min(
-      100,
-      78
-        + Math.min(12, freshThisWeek * 3)
-        + Math.min(10, apps.filter(reachedInterview).length * 2)
-        - Math.min(24, dueFollowUps.length * 4)
-        - Math.min(18, atRiskApps.length * 3)
-        - Math.min(14, unscheduledFollowUps.length * 2),
-    ),
-  );
-
   // Soonest first; an interview stays listed on the day itself.
   const upcomingInterviews = apps
     .filter((app) => app.interviewDate && app.interviewDate >= today && !["Rejected", "Withdrawn", "Ghosted", SECURED_STATUS].includes(app.status))
@@ -162,55 +113,28 @@ export function buildTrackerMetrics(apps, options = {}) {
     today,
     sorted,
     dueFollowUps,
-    // Carries the token name rather than a literal colour; the view resolves it
-    // against the active theme at render time.
-    statusCounts: Object.keys(STATUS_CONFIG)
-      .map((name) => ({ name, value: apps.filter((app) => app.status === name).length, cssVar: STATUS_CONFIG[name].cssVar }))
-      .filter((item) => item.value > 0),
-    monthData: Object.entries(byMonth).sort().map(([month, count]) => ({ month: `${month.slice(5)}/${month.slice(2, 4)}`, count })),
-    last7: Array.from({ length: 7 }, (_, index) => {
-      const date = new Date(now);
-      date.setDate(date.getDate() - (6 - index));
-      const dateString = todayISO(date);
-      return {
-        day: date.toLocaleDateString("en-GB", { weekday: "short" }),
-        count: apps.filter((app) => app.dateApplied === dateString).length,
-        weekend: isWeekend(date),
-      };
-    }),
-    last28,
     todayCount: apps.filter((app) => app.dateApplied === today).length,
     responseRate: apps.length > 0 ? Math.round((apps.filter(heardBack).length / apps.length) * 100) : 0,
     interviewRate: apps.length > 0 ? Math.round((apps.filter(reachedInterview).length / apps.length) * 100) : 0,
     offerRate: apps.length > 0 ? Math.round((apps.filter(reachedOffer).length / apps.length) * 100) : 0,
     securedRate: apps.length > 0 ? Math.round((apps.filter((app) => app.status === SECURED_STATUS).length / apps.length) * 100) : 0,
-    ghostRate: apps.length > 0 ? Math.round((apps.filter((app) => app.status === "Ghosted").length / apps.length) * 100) : 0,
     activeApplications: apps.filter((app) => !["Rejected", "Ghosted", "Withdrawn", SECURED_STATUS].includes(app.status)).length,
     interviewQueue: sorted
       .filter((app) => !["Rejected", "Withdrawn", "Ghosted", SECURED_STATUS].includes(app.status) && (app.status === "Interview" || app.status === "Offer" || app.interviewStage))
       // Dated upcoming interviews lead, soonest first; the rest keep newest-applied order.
       .map((app, index) => ({ app, index, key: app.interviewDate && app.interviewDate >= today ? app.interviewDate : "9999" }))
       .sort((a, b) => a.key.localeCompare(b.key) || a.index - b.index)
-      .map(({ app }) => app)
-      .slice(0, 6),
+      .map(({ app }) => app),
     upcomingInterviews,
     upcomingFollowUps,
-    rejectedApps,
-    rejectionsByStage,
-    everInterviewedCount: apps.filter(reachedInterview).length,
     avgDaysToRejection:
       average(rejectionDurations),
     avgDaysToInterview: average(interviewDurations),
-    avgOpenAge: average(openDurations),
     atRiskApps,
-    staleApps,
     unscheduledFollowUps,
     stalledInterviews,
     roleOutcomes: rankWithOutcomes(apps, "role"),
-    locationOutcomes: rankWithOutcomes(apps, "location"),
-    sourceOutcomes: rankWithOutcomes(apps, "source"),
     freshThisWeek,
-    pipelineScore,
     needsReview,
     pendingOffers,
     securedMissingStart,

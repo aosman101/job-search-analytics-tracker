@@ -1,4 +1,5 @@
 import { CLOSED_STATUSES, SECURED_STATUS, hasKnownRole, reachedOffer } from "../constants";
+import { detectSource } from "../gmail/emailClassifier";
 import { STAGE_DEPTH, heardBack, reachedInterview } from "./applicationMetrics";
 import { addDays, daysBetween, parseLocalDate, todayISO } from "./dates";
 
@@ -29,16 +30,39 @@ export function percentile(values, p) {
   return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1))];
 }
 
-/** The earliest date the employer answered, or "" if they never have. */
+/**
+ * The earliest date the employer answered, or "" if they never have or the date
+ * is unknown. Records with no real date are backfilled with the date applied,
+ * so a same-day answer is treated as unknown rather than as a 0-day reply.
+ */
 export function firstResponseDate(app) {
-  return [app.interviewStartedAt, app.rejectedAt, app.offerAt]
+  const first = [app.interviewStartedAt, app.rejectedAt, app.offerAt]
     .filter((value) => typeof value === "string" && value && (!app.dateApplied || value >= app.dateApplied))
     .sort()[0] || "";
+  return first === app.dateApplied ? "" : first;
 }
 
 export function daysToFirstResponse(app) {
   const responded = firstResponseDate(app);
   return app.dateApplied && responded ? daysBetween(app.dateApplied, responded) : null;
+}
+
+/** The recorded source, or the one its job link points to. */
+export function sourceOf(app) {
+  if (app.source?.trim()) return app.source.trim();
+  try {
+    return detectSource(new URL(app.jobUrl).hostname);
+  } catch (_) {
+    return "";
+  }
+}
+
+const SENIORITY = /^((junior|jr|senior|sr|graduate|entry[ -]level|mid[ -]level|associate|lead|principal|trainee|security cleared)\b\.?\s+)+/i;
+
+/** Job title without seniority or qualifiers, so "Junior Data Engineer" and "Data Engineer (Telecom)" compare together. */
+export function roleFamily(role) {
+  const title = role.replace(/\(.*?\)/g, " ").split(/\s+[/|–-]\s+|,/)[0].trim().replace(/\s+/g, " ");
+  return title.replace(SENIORITY, "").replace(/\s+(intern|internship)$/i, "") || role.trim();
 }
 
 /** Where an application ended up, collapsed to the four outcomes worth charting. */
@@ -142,12 +166,14 @@ function buildReplyTiming(apps) {
     floor = bucket.max;
     return { label: bucket.label, count };
   });
+  const daysTo = (app, date) => (app.dateApplied && date && date !== app.dateApplied ? daysBetween(app.dateApplied, date) : null);
   return {
     count: durations.length,
+    undated: apps.filter((app) => heardBack(app) && !firstResponseDate(app)).length,
     median: median(durations),
     p80: percentile(durations, 80),
-    medianToInterview: median(apps.map((app) => (app.dateApplied && app.interviewStartedAt ? daysBetween(app.dateApplied, app.interviewStartedAt) : null))),
-    medianToRejection: median(apps.filter((app) => app.status === "Rejected").map((app) => (app.dateApplied && app.rejectedAt ? daysBetween(app.dateApplied, app.rejectedAt) : null))),
+    medianToInterview: median(apps.map((app) => daysTo(app, app.interviewStartedAt))),
+    medianToRejection: median(apps.filter((app) => app.status === "Rejected").map((app) => daysTo(app, app.rejectedAt))),
     buckets,
   };
 }
@@ -166,6 +192,8 @@ function buildFollowUpEffect(apps, today) {
     for (const entry of sent) channels[entry.method] = (channels[entry.method] || 0) + 1;
     if (!app.dateApplied || daysBetween(app.dateApplied, today) < 7) continue;
     const responded = firstResponseDate(app);
+    // Answered on an unknown date, so there's no telling which came first.
+    if (!responded && heardBack(app)) continue;
     if (responded && daysBetween(app.dateApplied, responded) < 7) continue;
     const firstChase = sent.map((entry) => entry.date).sort()[0];
     const chased = Boolean(firstChase) && (!responded || firstChase <= responded);
@@ -186,8 +214,9 @@ function buildSegment(apps, valueOf, limit = 6) {
   for (const app of apps) {
     const label = valueOf(app);
     if (!label) continue;
-    if (!groups.has(label)) groups.set(label, { label, total: 0, replied: 0, interviews: 0, offers: 0 });
-    const group = groups.get(label);
+    const key = label.toLowerCase();
+    if (!groups.has(key)) groups.set(key, { label, total: 0, replied: 0, interviews: 0, offers: 0 });
+    const group = groups.get(key);
     group.total += 1;
     if (heardBack(app)) group.replied += 1;
     if (reachedInterview(app)) group.interviews += 1;
@@ -200,8 +229,8 @@ function buildSegment(apps, valueOf, limit = 6) {
       interviewRate: pct(group.interviews, group.total),
       lowSample: group.total < MIN_SAMPLE,
     }))
-    // Segments with enough data lead, best interview rate first; thin ones trail.
-    .sort((a, b) => Number(a.lowSample) - Number(b.lowSample) || b.interviewRate - a.interviewRate || b.total - a.total)
+    // Segments with enough data lead, best interview rate first, then reply rate; thin ones trail.
+    .sort((a, b) => Number(a.lowSample) - Number(b.lowSample) || b.interviewRate - a.interviewRate || b.replyRate - a.replyRate || b.total - a.total)
     .slice(0, limit);
 }
 
@@ -285,8 +314,8 @@ export function buildAnalytics(apps, { today = todayISO(), days = null } = {}) {
   };
 
   const segments = {
-    source: buildSegment(current, (app) => app.source?.trim()),
-    role: buildSegment(current, (app) => (hasKnownRole(app) ? app.role.trim() : "")),
+    source: buildSegment(current, sourceOf),
+    role: buildSegment(current, (app) => (hasKnownRole(app) ? roleFamily(app.role) : "")),
     location: buildSegment(current, (app) => app.location?.trim()),
     weekday: buildSegment(current, (app) => {
       const date = parseLocalDate(app.dateApplied);

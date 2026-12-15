@@ -161,7 +161,9 @@ export default function AnalyticsView({ apps, theme }) {
   const delta = kpis.previousTotal === null ? null : kpis.total - kpis.previousTotal;
   const segment = SEGMENT_TABS.find((tab) => tab.id === segmentId) || SEGMENT_TABS[0];
   const segmentRows = data.segments[segment.id];
-  const maxSegmentRate = Math.max(1, ...segmentRows.map((row) => row.interviewRate));
+  // With no interviews yet every bar would be empty, so compare replies instead.
+  const segmentMetric = kpis.interviews > 0 ? "interviewRate" : "replyRate";
+  const maxSegmentRate = Math.max(1, ...segmentRows.filter((row) => !row.lowSample).map((row) => row[segmentMetric]));
   const followUpGroups = [
     { label: "Followed up", ...followUps.chased, ink: "var(--status-offer)" },
     { label: "Left alone", ...followUps.left, ink: "var(--status-ghosted)" },
@@ -272,13 +274,16 @@ export default function AnalyticsView({ apps, theme }) {
                   </div>
                 </>
               )}
+              {timing.undated > 0 && (
+                <p className="health-tile__note">{timing.undated} repl{timing.undated !== 1 ? "ies have" : "y has"} no reliable date and {timing.undated !== 1 ? "are" : "is"} left out.</p>
+              )}
             </SectionCard>
           </div>
 
           <div className="dash-grid dash-grid--auto">
             <SectionCard
               title="What's Working"
-              subtitle="Ranked by interview rate, not volume."
+              subtitle={kpis.interviews > 0 ? "Ranked by interview rate, not volume." : "No interviews in this range, so ranked by reply rate. Rejections count as replies."}
               actions={<Segmented label="Compare by" options={SEGMENT_TABS} value={segmentId} onChange={setSegmentId} />}
             >
               {segmentRows.length === 0 ? <p className="muted-note">{segment.empty}</p> : segmentRows.map((row) => (
@@ -292,7 +297,7 @@ export default function AnalyticsView({ apps, theme }) {
                     </span>
                   </div>
                   <div className="meter__track">
-                    <div className="meter__fill" style={{ width: `${row.lowSample ? 0 : (row.interviewRate / maxSegmentRate) * 100}%` }} />
+                    <div className="meter__fill" style={{ width: `${row.lowSample ? 0 : (row[segmentMetric] / maxSegmentRate) * 100}%` }} />
                   </div>
                 </div>
               ))}
