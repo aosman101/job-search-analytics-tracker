@@ -1,5 +1,5 @@
-import { CLOSED_STATUSES, GHOST_DAYS } from "../constants";
-import { daysBetween, todayISO } from "./dates";
+import { CLOSED_STATUSES, FOLLOWUP_METHODS, FOLLOWUP_STATUS, GHOST_DAYS } from "../constants";
+import { addDays, daysBetween, todayISO } from "./dates";
 
 function timestampForExistingStatus(app) {
   return app.statusUpdatedAt || app.updatedAt || app.createdAt || app.dateApplied || todayISO();
@@ -127,4 +127,36 @@ export function findNewlyGhosted(before, after) {
 
 export function isOpenForFollowUp(app) {
   return !CLOSED_STATUSES.includes(app.status);
+}
+
+/**
+ * Logs a follow-up attempt. A message that was sent books the next reminder a
+ * week out; one that couldn't be sent clears the reminder and keeps the reason.
+ */
+export function recordFollowUp(app, outcome, nowISO, entryId) {
+  const sent = ["messaged", "email_instead"].includes(outcome);
+  const label = FOLLOWUP_STATUS[outcome]?.label;
+  return {
+    ...app,
+    followUpStatus: sent ? "" : outcome,
+    lastFollowUpStatus: outcome,
+    followUpDate: sent ? addDays(nowISO, 7) : "",
+    updatedAt: nowISO,
+    followUpHistory: [
+      {
+        id: entryId,
+        date: nowISO,
+        dueDate: app.followUpDate || "",
+        method: FOLLOWUP_METHODS[outcome] || label || "Follow-up",
+        outcome: label || "Recorded",
+        note: app.followUpNote || "",
+      },
+      ...(Array.isArray(app.followUpHistory) ? app.followUpHistory : []),
+    ],
+  };
+}
+
+/** Moves the follow-up reminder to a number of days from today. */
+export function rescheduleFollowUp(app, days, nowISO) {
+  return { ...app, followUpDate: addDays(nowISO, days), followUpStatus: "", updatedAt: nowISO };
 }
