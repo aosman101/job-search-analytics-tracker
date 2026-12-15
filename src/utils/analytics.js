@@ -1,7 +1,7 @@
 import { CLOSED_STATUSES, SECURED_STATUS, hasKnownRole, reachedOffer } from "../constants";
 import { detectSource } from "../gmail/emailClassifier";
 import { STAGE_DEPTH, heardBack, reachedInterview } from "./applicationMetrics";
-import { addDays, daysBetween, parseLocalDate, todayISO } from "./dates";
+import { addDays, daysBetween, mondayOf, parseLocalDate, todayISO } from "./dates";
 
 // Follow-up methods that mean a message actually reached the employer.
 const CONTACT_METHODS = ["LinkedIn message", "Email"];
@@ -98,12 +98,6 @@ function buildFunnel(apps) {
     { label: "Offer", count: apps.filter(reachedOffer).length },
     { label: "Secured", count: apps.filter((app) => app.status === SECURED_STATUS).length },
   ];
-}
-
-function mondayOf(dateISO) {
-  const date = parseLocalDate(dateISO);
-  if (!date) return "";
-  return addDays(dateISO, -((date.getDay() + 6) % 7));
 }
 
 /**

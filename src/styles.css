@@ -1826,33 +1826,6 @@ a:focus-visible {
   background: var(--accent-soft);
 }
 
-.tile-button {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  cursor: pointer;
-  text-align: left;
-}
-
-.tile-button:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.tile-button__label {
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.tile-button__helper {
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
 /* ---------------------------------------------------------------------------
    Status scale
 
@@ -2276,15 +2249,6 @@ a:focus-visible {
   line-height: 1.5;
 }
 
-.note-item {
-  padding: 11px 12px;
-  border-radius: var(--radius);
-  background: var(--tone-neutral-bg);
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.6;
-}
-
 .stack {
   display: grid;
   gap: 10px;
@@ -2566,34 +2530,6 @@ a:focus-visible {
 /* ---------------------------------------------------------------------------
    Pipeline rows
    --------------------------------------------------------------------------- */
-
-.queue-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 10px 0;
-  border-top: 1px solid var(--line-faint);
-}
-
-.queue-row__name {
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.queue-row__detail {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.queue-row__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
 
 .followup-card {
   padding: 10px 14px;
@@ -3825,11 +3761,6 @@ textarea.field__control {
   color: var(--status-interview);
 }
 
-.queue-row__detail--strong {
-  color: var(--status-interview);
-  font-weight: 700;
-}
-
 .subsection-label {
   margin-top: 16px;
 }
@@ -4322,4 +4253,92 @@ textarea.field__control {
   .fact-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Home
+   --------------------------------------------------------------------------- */
+
+.stat-card--button {
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.stat-card--button:hover,
+.focus-chip--button:hover {
+  border-color: var(--accent-ink);
+}
+
+.stat-card--button:focus-visible,
+.focus-chip--button:focus-visible,
+.week-bar:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.focus-chip--button {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.home-actions {
+  margin-top: 14px;
+}
+
+.week-bars {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.week-bar {
+  padding: 0 0 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.week-bar:hover,
+.week-bar[aria-pressed="true"] {
+  background: var(--chart-track);
+}
+
+.week-bar__plot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100px;
+  border-bottom: 1px solid var(--chart-axis);
+}
+
+.week-bar__count {
+  margin-bottom: 4px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.week-bar__fill {
+  width: min(24px, 60%);
+  border-radius: 4px 4px 0 0;
+  background: var(--status-applied);
+}
+
+.week-bar__label {
+  display: block;
+  margin-top: 6px;
+  color: var(--chart-label);
+  font-size: 11px;
+}
+
+.week-bar[aria-pressed="true"] .week-bar__label {
+  color: var(--ink);
+  font-weight: 700;
 }
