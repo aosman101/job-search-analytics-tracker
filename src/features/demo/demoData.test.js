@@ -17,6 +17,15 @@ describe("demo data", () => {
     expect(new Set(apps.map((app) => app.id)).size).toBe(apps.length);
   });
 
+  it("shows placeholders only, never a real-looking company, role, or place", () => {
+    for (const app of apps) {
+      expect(app.company).toMatch(/^Company [A-Z]$/);
+      expect(app.role).toMatch(/^Role [1-3]$/);
+      expect(app.location).toMatch(/^Location [1-4]$/);
+      expect(["Referral", "Recruiter", "Company Website", "Job board"]).toContain(app.source);
+    }
+  });
+
   it("is realistic enough for analytics to have something to say", () => {
     const data = buildAnalytics(apps, { today: TODAY });
     expect(data.insights.length).toBeGreaterThanOrEqual(3);

@@ -27,7 +27,7 @@ flowchart LR
 
 ## What It Does
 
-- Let visitors try a live demo on made-up applications from the front page. It runs in memory only and never reads or writes your data.
+- Let visitors try a live demo from the front page. It uses placeholders like "Company A", never real companies, roles, or places. It runs in memory only and never reads or writes your data.
 - Practise interview answers as cards matched to your upcoming interviews, with short speaking points, full answers, and a one-page cheat sheet.
 - Monitor applications, their statuses, interview stages, follow-ups, and notes.
 - Provide quick analytics on progress, response rates, and outcomes.
