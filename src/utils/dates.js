@@ -36,6 +36,13 @@ export function addDays(dateISO, amount) {
   return todayISO(date);
 }
 
+/** The Monday of the week a date falls in, or "" if it isn't a date. */
+export function mondayOf(dateISO) {
+  const date = parseLocalDate(dateISO);
+  if (!date) return "";
+  return addDays(dateISO, -((date.getDay() + 6) % 7));
+}
+
 export function isWeekend(date = new Date()) {
   const day = date.getDay();
   return day === 0 || day === 6;

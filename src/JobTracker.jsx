@@ -43,13 +43,14 @@ import { buildTimeline } from "./utils/timeline";
 import { employmentState, formatTenure, tenureDays, validateEmploymentDates } from "./utils/employment";
 import { summarizeChanges, useGmailSync } from "./gmail/useGmailSync";
 import GmailPanel from "./gmail/GmailPanel";
+import HomeView from "./features/home/HomeView";
 import PipelineView from "./features/pipeline/PipelineView";
 
 const InterviewPrep = lazy(() => import("./InterviewPrep"));
 const AnalyticsView = lazy(() => import("./features/analytics/AnalyticsView"));
 
 const TABS = [
-  { id: "Home", icon: HomeIcon, label: "Home", description: "Welcome, priorities, and search guidance" },
+  { id: "Home", icon: HomeIcon, label: "Home", description: "What needs you now, and how the search is going" },
   { id: "Job Search", icon: SearchIcon, label: "Job Search", description: "Track applications and manage search activity" },
   { id: "Pipeline", icon: RouteIcon, label: "Pipeline", description: "Follow-ups, interviews, and ghost-risk items" },
   { id: "Analytics", icon: BarChartIcon, label: "Analytics", description: "Performance, outcomes, and momentum trends" },
@@ -226,6 +227,9 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
   const [apps, setApps] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("Home");
+  // Which Pipeline queue a Home card asked for; cleared on leaving the tab.
+  const [pipelineFilter, setPipelineFilter] = useState("all");
+  useEffect(() => { if (activeTab !== "Pipeline") setPipelineFilter("all"); }, [activeTab]);
   const [modalOpen, setModalOpen] = useState(false);
   const [detailId, setDetailId] = useState(null);
   const [editId, setEditId] = useState(null);
@@ -760,11 +764,8 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
 
   const todayCount = metrics.todayCount;
   const todayIsWeekend = isTodayWeekend();
-  const responseRate = metrics.responseRate;
   const activeApplications = metrics.activeApplications;
   const interviewQueue = metrics.interviewQueue;
-  const atRiskApps = metrics.atRiskApps;
-  const freshThisWeek = metrics.freshThisWeek;
   const activeTabMeta = TABS.find(tab => tab.id === activeTab) || TABS[0];
 
   const countTopValues = (key) => Object.entries(apps.reduce((acc, app) => {
@@ -775,7 +776,21 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
   }, {})).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const roleFocus = useMemo(() => countTopValues("role"), [apps]); // eslint-disable-line react-hooks/exhaustive-deps
   const locationFocus = useMemo(() => countTopValues("location"), [apps]); // eslint-disable-line react-hooks/exhaustive-deps
-  const latestApplications = sorted.filter(a => a.dateApplied).slice(0, 3);
+  const handleNextAction = (action) => {
+    if (action.id === "secured-dates") {
+      clearFilters(); setFilterStatus(SECURED_STATUS);
+      setActiveTab("Job Search");
+    } else if (action.id === "close-offers" || action.tone === "followup" && action.id !== "review-email") {
+      setActiveTab("Pipeline");
+    } else if (action.id === "review-email") {
+      clearFilters(); setSearch(UNKNOWN_ROLE);
+      setActiveTab("Job Search");
+    } else if (action.tone === "interview") {
+      setActiveTab("Interview Prep");
+    } else {
+      openNewApplication();
+    }
+  };
   const currentJob = apps.find(a => a.status === SECURED_STATUS && employmentState(a, today) === "current");
   const homeInsight = currentJob
     ? `You're working at ${currentJob.company} (${formatTenure(tenureDays(currentJob, today))} so far). ${activeApplications > 0 ? `${activeApplications} other application${activeApplications !== 1 ? "s are" : " is"} still open.` : "Nice work closing out the search."}`
@@ -966,7 +981,8 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
           </div>
         )}
 
-        {bannerDue.length > 0 && activeTab !== "Pipeline" && !isDismissed(bannerKey) && (
+        {/* Home and Pipeline both list the due follow-ups themselves. */}
+        {bannerDue.length > 0 && activeTab !== "Pipeline" && activeTab !== "Home" && !isDismissed(bannerKey) && (
           <div className="banner" data-tone="warning">
             <p className="banner__title">
               <span aria-hidden="true">🔔 </span>
@@ -1003,143 +1019,24 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
         )}
 
         {activeTab === "Home" && (
-          <>
-            <div className="stat-grid">
-              {[
-                { label: "Active Search", value: activeApplications, note: "roles still in play" },
-                { label: "This Week", value: freshThisWeek, note: "applications added", tone: freshThisWeek === 0 ? "idle" : null },
-                { label: "Follow-Ups Due", value: dueFollowUps.length, note: "priority actions", tone: dueFollowUps.length > 0 ? "attention" : "idle" },
-                { label: "Interview Queue", value: interviewQueue.length, note: "late-stage roles", tone: interviewQueue.length > 0 ? "active" : "idle" },
-              ].map((card) => (
-                <div key={card.label} className={`stat-card${card.tone ? ` stat-card--${card.tone}` : ""}`}>
-                  <div className="stat-card__label">{card.label}</div>
-                  <div className="stat-card__value">{card.value}</div>
-                  <div className="stat-card__note">{card.note}</div>
-                </div>
-              ))}
-            </div>
-
-            <SectionCard
-              title="Priority Queue"
-              subtitle="Automatically generated workflow actions from your tracker data."
-              actions={<button onClick={() => setActiveTab("Analytics")} className="soft-button">Open Analytics</button>}
-              className="section-card--spaced"
-            >
-              {metrics.nextActions.length > 0 ? (
-                <div className="dash-grid dash-grid--tight dash-grid--flush">
-                  {metrics.nextActions.slice(0, 4).map((action) => (
-                    <button
-                      key={action.label}
-                      type="button"
-                      className="action-tile"
-                      data-tone={action.tone}
-                      onClick={() => {
-                        if (action.id === "secured-dates") {
-                          clearFilters(); setFilterStatus(SECURED_STATUS);
-                          setActiveTab("Job Search");
-                          return;
-                        }
-                        if (action.id === "close-offers") {
-                          setActiveTab("Pipeline");
-                          return;
-                        }
-                        if (action.id === "review-email") {
-                          setFilterStatus("All"); setFilterSource("All"); setOnlyNeedsAttention(false); setSearch(UNKNOWN_ROLE);
-                          setActiveTab("Job Search");
-                          return;
-                        }
-                        setActiveTab(action.tone === "interview" ? "Interview Prep" : action.tone === "risk" || action.tone === "warning" ? "Pipeline" : "Job Search");
-                      }}
-                    >
-                      <div className="action-tile__label">{action.label}</div>
-                      <div className="action-tile__detail">{action.detail}</div>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="muted-note">No urgent actions. Keep adding applications, updating outcomes, and logging follow-ups.</p>
-              )}
-            </SectionCard>
-
-            <div className="dash-grid dash-grid--auto">
-              <SectionCard
-                title="Welcome Back"
-                subtitle="A quick read on where your search stands right now."
-                actions={<button onClick={openNewApplication} className="soft-button">Add Application</button>}
-              >
-                <div className="stack">
-                  {[
-                    dueFollowUps.length > 0 ? `Clear ${dueFollowUps.length} overdue follow-up${dueFollowUps.length !== 1 ? "s" : ""} to keep momentum.` : "No overdue follow-ups right now.",
-                    atRiskApps.length > 0 ? `${atRiskApps.length} application${atRiskApps.length !== 1 ? "s are" : " is"} close to ghosting. Consider nudging the strongest ones.` : "No immediate ghost-risk applications this week.",
-                    responseRate > 0 ? `Your current response rate is ${responseRate}%. Keep targeting similar roles and companies.` : "You are still early in the cycle. Keep the tracker current and focus on the roles that fit best.",
-                  ].map((item) => (
-                    <div key={item} className="note-item">{item}</div>
-                  ))}
-                </div>
-              </SectionCard>
-
-              <SectionCard title="Search Focus" subtitle="Patterns from your current applications.">
-                <div className="stack stack--wide">
-                  <div>
-                    <div className="field-group__label">Top Roles</div>
-                    <div className="chip-row">
-                      {roleFocus.length > 0 ? roleFocus.map(([role, count]) => (
-                        <span key={role} className="focus-chip">
-                          {role} <span className="focus-chip__count">{count}</span>
-                        </span>
-                      )) : <span className="muted-note">No role pattern yet.</span>}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="field-group__label">Top Locations</div>
-                    <div className="chip-row">
-                      {locationFocus.length > 0 ? locationFocus.map(([location, count]) => (
-                        <span key={location} className="focus-chip focus-chip--neutral">
-                          {location} <span className="focus-chip__count">{count}</span>
-                        </span>
-                      )) : <span className="muted-note">No location pattern yet.</span>}
-                    </div>
-                  </div>
-                </div>
-              </SectionCard>
-            </div>
-
-            <div className="dash-grid dash-grid--wide dash-grid--flush">
-              <SectionCard
-                title="Latest Applications"
-                subtitle="Your newest entries and their current status."
-                actions={<button onClick={() => setActiveTab("Job Search")} className="soft-button">Open Job Search</button>}
-              >
-                {latestApplications.length > 0 ? latestApplications.map((app) => (
-                  <div key={app.id} className="queue-row">
-                    <div>
-                      <div className="queue-row__name">{app.company}</div>
-                      <div className="queue-row__detail">{app.role} · {formatDate(app.dateApplied)}</div>
-                    </div>
-                    <Badge status={app.status} interviewStage={app.interviewStage} />
-                  </div>
-                )) : <p className="muted-note">No applications yet.</p>}
-              </SectionCard>
-
-              <SectionCard
-                title="Next Best Actions"
-                subtitle="Use these shortcuts to keep the workflow moving."
-              >
-                <div className="stack">
-                  {[
-                    { label: "Review follow-ups", helper: `${dueFollowUps.length} due right now`, action: () => setActiveTab("Pipeline") },
-                    { label: "Update search list", helper: `${filtered.length} visible application${filtered.length !== 1 ? "s" : ""}`, action: () => setActiveTab("Job Search") },
-                    { label: "Check performance", helper: `${responseRate}% response rate`, action: () => setActiveTab("Analytics") },
-                  ].map((item) => (
-                    <button key={item.label} onClick={item.action} className="tile-button">
-                      <div className="tile-button__label">{item.label}</div>
-                      <div className="tile-button__helper">{item.helper}</div>
-                    </button>
-                  ))}
-                </div>
-              </SectionCard>
-            </div>
-          </>
+          <HomeView
+            apps={apps}
+            metrics={metrics}
+            isDismissed={isDismissed}
+            // The list above these tiles already covers due, at-risk, and interviewing applications.
+            otherActions={metrics.nextActions.filter((action) => !["warning", "risk"].includes(action.tone) && action.id !== "upcoming-interview")}
+            roleFocus={roleFocus}
+            locationFocus={locationFocus}
+            onAction={handleNextAction}
+            onOpen={setDetailId}
+            onAdd={openNewApplication}
+            onFollowUp={handleFollowUpStatus}
+            onSchedule={setFollowUpIn}
+            onPrep={() => setActiveTab("Interview Prep")}
+            onOpenPipeline={(filter) => { setPipelineFilter(filter); setActiveTab("Pipeline"); }}
+            onSearch={(term) => { clearFilters(); setSearch(term); setActiveTab("Job Search"); }}
+            onShowAll={() => setActiveTab("Job Search")}
+          />
         )}
 
         {activeTab === "Job Search" && (
@@ -1276,6 +1173,7 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
             apps={apps}
             metrics={metrics}
             today={today}
+            initialFilter={pipelineFilter}
             isDismissed={isDismissed}
             onDismiss={dismissPipelineItems}
             onRestore={restorePipelineItems}

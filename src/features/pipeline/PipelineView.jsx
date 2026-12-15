@@ -36,8 +36,8 @@ function Row({ app, detail, tone, onOpen, onDismiss, children }) {
  * The pipeline as one work queue: a strip of open stages, then every action
  * that needs taking, grouped and filterable, one line per application.
  */
-export default function PipelineView({ apps, metrics, today, isDismissed, onDismiss, onRestore, onFollowUp, onSchedule, onOpen, onSecured, onPrep, onShowStatus }) {
-  const [filter, setFilter] = useState("all");
+export default function PipelineView({ apps, metrics, today, initialFilter = "all", isDismissed, onDismiss, onRestore, onFollowUp, onSchedule, onOpen, onSecured, onPrep, onShowStatus }) {
+  const [filter, setFilter] = useState(initialFilter);
 
   // Dismissed reminders are set aside here; their keys are kept so they can be restored.
   const setAside = [];
