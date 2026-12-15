@@ -61,7 +61,6 @@ export function buildTrackerMetrics(apps, options = {}) {
   const now = options.now || new Date();
   const today = options.today || todayISO(now);
   const sorted = [...apps].sort((a, b) => (b.dateApplied || "").localeCompare(a.dateApplied || ""));
-  const openApps = apps.filter((app) => !CLOSED_STATUSES.includes(app.status));
   const dueFollowUps = apps.filter(
     (app) =>
       app.followUpDate &&
@@ -93,6 +92,7 @@ export function buildTrackerMetrics(apps, options = {}) {
     .filter((app) => !CLOSED_STATUSES.includes(app.status) && (app.status === "Interview" || app.interviewStage))
     .filter((app) => daysSince(app.updatedAt || app.statusUpdatedAt || app.interviewStartedAt || app.dateApplied, now) >= 7);
   const freshThisWeek = apps.filter((app) => isWithinPastDays(app.dateApplied, 7, now)).length;
+
   // Soonest first; an interview stays listed on the day itself.
   const upcomingInterviews = apps
     .filter((app) => app.interviewDate && app.interviewDate >= today && !["Rejected", "Withdrawn", "Ghosted", SECURED_STATUS].includes(app.status))
