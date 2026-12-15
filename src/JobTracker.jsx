@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "./useTheme";
 import { useDismissals } from "./useDismissals";
-import { APPLICATION_SOURCES, CLOSED_STATUSES, EMPTY_FORM, SECURED_STATUS, UNKNOWN_ROLE, hasKnownRole, FOLLOWUP_METHODS, FOLLOWUP_STATUS, GHOST_DAYS, INTERVIEW_STAGES, STATUS_CONFIG } from "./constants";
+import { APPLICATION_SOURCES, CLOSED_STATUSES, EMPTY_FORM, SECURED_STATUS, UNKNOWN_ROLE, hasKnownRole, FOLLOWUP_STATUS, GHOST_DAYS, INTERVIEW_STAGES, STATUS_CONFIG } from "./constants";
 import {
   STORAGE_KEY,
   createSaveQueue,
@@ -33,10 +33,11 @@ import {
   storageSize,
   storeCorruptPayload,
 } from "./storage";
-import { applyStatusTransition, autoGhost, findNewlyGhosted, normalizeApplications } from "./utils/applicationLifecycle";
+import { applyStatusTransition, autoGhost, findNewlyGhosted, normalizeApplications, recordFollowUp, rescheduleFollowUp } from "./utils/applicationLifecycle";
 import { filterApplications, findDuplicates, needsAttention, sortApplications } from "./utils/applicationFilters";
 import { buildTrackerMetrics, daysUntilGhost } from "./utils/applicationMetrics";
 import { addDays, daysSince, formatDate, isWeekend, relativeDay, todayISO } from "./utils/dates";
+import { sideActions, topValues } from "./utils/home";
 import { toCSV } from "./utils/exportCsv";
 import { dismissKey, dueBannerKey } from "./utils/dismissals";
 import { buildTimeline } from "./utils/timeline";
@@ -548,36 +549,13 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
   const setFollowUpIn = (ids, days, message) => {
     const now = todayISO();
     const targets = new Set(ids);
-    const updated = apps.map(a => targets.has(a.id) ? { ...a, followUpDate: addDays(now, days), followUpStatus: "", updatedAt: now } : a);
+    const updated = apps.map(a => targets.has(a.id) ? rescheduleFollowUp(a, days, now) : a);
     setApps(updated);
     persistToStorage(updated);
     showToast(message);
   };
   const handleFollowUpStatus = (id, followUpStatus) => {
-    const now = todayISO();
-    const updated = apps.map(a => {
-      if (a.id !== id) return a;
-      const history = Array.isArray(a.followUpHistory) ? a.followUpHistory : [];
-      const nextFollowUpDate = ["messaged", "email_instead"].includes(followUpStatus) ? addDays(now, 7) : "";
-      return {
-        ...a,
-        followUpStatus: nextFollowUpDate ? "" : followUpStatus,
-        lastFollowUpStatus: followUpStatus,
-        followUpDate: nextFollowUpDate,
-        updatedAt: now,
-        followUpHistory: [
-          {
-            id: nextId(),
-            date: now,
-            dueDate: a.followUpDate || "",
-            method: FOLLOWUP_METHODS[followUpStatus] || FOLLOWUP_STATUS[followUpStatus]?.label || "Follow-up",
-            outcome: FOLLOWUP_STATUS[followUpStatus]?.label || "Recorded",
-            note: a.followUpNote || "",
-          },
-          ...history,
-        ],
-      };
-    });
+    const updated = apps.map(a => a.id === id ? recordFollowUp(a, followUpStatus, todayISO(), nextId()) : a);
     setApps(updated);
     showToast(FOLLOWUP_STATUS[followUpStatus]?.label + " recorded!");
     persistToStorage(updated);
@@ -768,14 +746,8 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
   const interviewQueue = metrics.interviewQueue;
   const activeTabMeta = TABS.find(tab => tab.id === activeTab) || TABS[0];
 
-  const countTopValues = (key) => Object.entries(apps.reduce((acc, app) => {
-    const value = app[key]?.trim();
-    if (!value || (key === "role" && !hasKnownRole(app))) return acc;
-    acc[value] = (acc[value] || 0) + 1;
-    return acc;
-  }, {})).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  const roleFocus = useMemo(() => countTopValues("role"), [apps]); // eslint-disable-line react-hooks/exhaustive-deps
-  const locationFocus = useMemo(() => countTopValues("location"), [apps]); // eslint-disable-line react-hooks/exhaustive-deps
+  const roleFocus = useMemo(() => topValues(apps, "role"), [apps]);
+  const locationFocus = useMemo(() => topValues(apps, "location"), [apps]);
   const handleNextAction = (action) => {
     if (action.id === "secured-dates") {
       clearFilters(); setFilterStatus(SECURED_STATUS);
@@ -1023,8 +995,7 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
             apps={apps}
             metrics={metrics}
             isDismissed={isDismissed}
-            // The list above these tiles already covers due, at-risk, and interviewing applications.
-            otherActions={metrics.nextActions.filter((action) => !["warning", "risk"].includes(action.tone) && action.id !== "upcoming-interview")}
+            otherActions={sideActions(metrics.nextActions)}
             roleFocus={roleFocus}
             locationFocus={locationFocus}
             onAction={handleNextAction}
