@@ -67,10 +67,6 @@ export async function unlockSeed(username, password) {
   return JSON.parse(decoder.decode(decrypted));
 }
 
-export function getSecureSeedCount() {
-  return secureSeed.seedCount ?? 0;
-}
-
 export function readUnlockedSession() {
   try {
     return sessionStorage.getItem(AUTH_SESSION_KEY) === "unlocked";
