@@ -218,7 +218,6 @@ function CheatSheet() {
               <summary>
                 <span className="prep-project__name">{project.name}</span>
                 <span className="prep-project__category">{project.category}</span>
-                {project.tier === "headline" && <span className="prep-project__lead">Lead with this</span>}
               </summary>
               <p>{project.summary}</p>
               <ul>{project.interviewUse.map((point) => <li key={point}>{point}</li>)}</ul>

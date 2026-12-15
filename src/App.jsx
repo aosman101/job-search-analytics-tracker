@@ -15,7 +15,7 @@ const DemoTracker = lazy(() => import("./features/demo/DemoTracker"));
 const FACTS = [
   { title: "No server", text: "The tracker is a static React page. Applications live in the owner's browser, with a backup they can export." },
   { title: "Real data stays locked", text: "The starting dataset is encrypted with AES-GCM and only opens with the owner's password." },
-  { title: "Email does the typing", text: "An optional Gmail sync logs confirmations, interviews and rejections, all read inside the browser." },
+  { title: "Email does the typing", text: "An optional Gmail sync logs confirmations, interviews and rejections. The sorting happens in the browser." },
 ];
 
 export default function App() {

@@ -3403,7 +3403,7 @@ textarea.field__control {
 }
 
 .visit-hero {
-  padding: 18px 18px 120px;
+  padding: 18px 18px 168px;
   color: #fff;
   background: var(--header-wash);
 }
@@ -3447,7 +3447,7 @@ textarea.field__control {
 }
 
 .visit-main {
-  margin-top: -82px;
+  margin-top: -130px;
   padding: 0 0 56px;
 }
 
@@ -4075,12 +4075,6 @@ textarea.field__control {
   color: var(--muted);
 }
 
-.prep-project__lead {
-  margin-left: 10px;
-  color: var(--status-offer);
-  font-weight: 700;
-}
-
 .prep-stack {
   margin: 10px 0 6px;
   color: var(--ink);
@@ -4102,7 +4096,7 @@ textarea.field__control {
   }
 
   .visit-hero {
-    padding-bottom: 104px;
+    padding-bottom: 152px;
   }
 
   .visit-main {
