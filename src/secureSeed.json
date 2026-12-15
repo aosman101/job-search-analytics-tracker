@@ -1,7 +1,6 @@
 {
   "version": 1,
   "app": "JobTrackerV2",
-  "seedCount": 61,
   "iterations": 250000,
   "salt": "OghKpyOLF7D1wKTbAvB9aA==",
   "iv": "uh/D0qwVfZK4xdPC",

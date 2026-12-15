@@ -19,8 +19,9 @@
   <text x="150" y="190" fill="#93C5FD" font-family="Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="5">PERSONAL DASHBOARD</text>
   <text x="150" y="275" fill="#FFFFFF" font-family="Georgia, serif" font-size="70" font-weight="700">Job Tracker</text>
   <text x="150" y="342" fill="#FFFFFF" font-family="Georgia, serif" font-size="70" font-weight="700">Analytics</text>
-  <text x="150" y="404" fill="#DBEAFE" font-family="Arial, sans-serif" font-size="28">Applications, follow-ups, pipeline management,</text>
-  <text x="150" y="444" fill="#DBEAFE" font-family="Arial, sans-serif" font-size="28">and performance insights in one place.</text>
+  <text x="150" y="404" fill="#DBEAFE" font-family="Arial, sans-serif" font-size="28">Applications, follow-ups, pipeline</text>
+  <text x="150" y="442" fill="#DBEAFE" font-family="Arial, sans-serif" font-size="28">management, and performance</text>
+  <text x="150" y="480" fill="#DBEAFE" font-family="Arial, sans-serif" font-size="28">insights in one place.</text>
 
   <rect x="690" y="124" width="360" height="130" rx="24" fill="#F8FAFC" stroke="#DBEAFE" stroke-width="3" />
   <text x="724" y="168" fill="#94A3B8" font-family="Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="2">ACTIVE SEARCH</text>
