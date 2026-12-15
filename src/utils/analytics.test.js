@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAnalytics, firstResponseDate, outcomeOf, percentile, splitByRange } from "./analytics";
+import { buildAnalytics, firstResponseDate, outcomeOf, percentile, roleFamily, sourceOf, splitByRange } from "./analytics";
 import { buildTrackerMetrics, heardBack } from "./applicationMetrics";
 
 const TODAY = "2026-06-30";
@@ -109,5 +109,61 @@ describe("analytics", () => {
     expect(titles).toContain("Rejections come before the interview");
     expect(titles).toContain("Most replies land within 7 days");
     expect(titles).toContain("Pace is up");
+  });
+});
+
+describe("unknown reply dates", () => {
+  // Records without a real date are backfilled with the date applied.
+  const backfilled = Array.from({ length: 6 }, (_, id) => ({ id, status: "Rejected", dateApplied: "2026-06-01", rejectedAt: "2026-06-01" }));
+
+  it("leaves backfilled dates out of reply timing but still counts the reply", () => {
+    const data = buildAnalytics(backfilled, { today: TODAY });
+    expect(data.kpis).toMatchObject({ replied: 6, medianReplyDays: null });
+    expect(data.timing).toMatchObject({ count: 0, undated: 6, medianToRejection: null });
+    expect(data.insights.map((insight) => insight.title).join()).not.toContain("Most replies land");
+  });
+
+  it("does not treat a later rejection as the first reply when the interview date is unknown", () => {
+    expect(firstResponseDate({ dateApplied: "2026-06-01", interviewStartedAt: "2026-06-01", rejectedAt: "2026-06-20" })).toBe("");
+  });
+
+  it("leaves undated replies out of the follow-up comparison", () => {
+    expect(buildAnalytics(backfilled, { today: TODAY }).followUps.left.total).toBe(0);
+  });
+});
+
+describe("segments", () => {
+  it("works out a missing source from the job link", () => {
+    expect(sourceOf({ source: "Referral", jobUrl: "https://www.linkedin.com/jobs/1" })).toBe("Referral");
+    expect(sourceOf({ jobUrl: "https://www.linkedin.com/jobs/1" })).toBe("LinkedIn");
+    expect(sourceOf({ jobUrl: "https://uk.indeed.com/viewjob" })).toBe("Indeed");
+    expect(sourceOf({ jobUrl: "https://www.glassdoor.co.uk/job" })).toBe("Glassdoor");
+    expect(sourceOf({ jobUrl: "https://app.welcometothejungle.com/jobs/1" })).toBe("Otta");
+    expect(sourceOf({ jobUrl: "https://jobs.ashbyhq.com/acme" })).toBe("Company Website");
+    expect(sourceOf({ jobUrl: "https://notlinkedin.com/jobs" })).toBe("Company Website");
+    expect(sourceOf({ jobUrl: "not a link" })).toBe("");
+    expect(sourceOf({})).toBe("");
+  });
+
+  it("groups job titles that differ only by seniority or a qualifier", () => {
+    for (const title of ["Data Engineer", "Junior Data Engineer", "Entry Level Data Engineer", "Security Cleared Data Engineer ", "Data Engineer (Telecom)", "Data Engineer Intern", "Data Engineer / Analytics Engineer"]) {
+      expect(roleFamily(title)).toBe("Data Engineer");
+    }
+    expect(roleFamily("Analytics Engineer")).toBe("Analytics Engineer");
+    expect(roleFamily("Associate")).toBe("Associate");
+    const { segments } = buildAnalytics([
+      { id: 1, role: "Data Engineer", dateApplied: "2026-06-01" },
+      { id: 2, role: "junior data engineer", dateApplied: "2026-06-01" },
+    ], { today: TODAY });
+    expect(segments.role).toMatchObject([{ label: "Data Engineer", total: 2 }]);
+  });
+
+  it("falls back to reply rate when interview rates tie", () => {
+    const rows = (role, statuses) => statuses.map((status, i) => ({ id: `${role}${i}`, role, status, dateApplied: "2026-06-01" }));
+    const { segments } = buildAnalytics([
+      ...rows("Data Engineer", ["Applied", "Applied", "Applied", "Applied"]),
+      ...rows("Data Analyst", ["Rejected", "Applied", "Applied"]),
+    ], { today: TODAY });
+    expect(segments.role.map((row) => row.label)).toEqual(["Data Analyst", "Data Engineer"]);
   });
 });

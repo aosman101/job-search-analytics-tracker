@@ -52,3 +52,14 @@ describe("email-added applications", () => {
     expect(metrics.nextActions[0]).toMatchObject({ id: "review-email" });
   });
 });
+
+describe("queue counts", () => {
+  it("reports every at-risk, unplanned, and interviewing application", () => {
+    const make = (status, count) => Array.from({ length: count }, (_, i) => ({ id: `${status}${i}`, status, dateApplied: "2026-05-10" }));
+    const metrics = buildTrackerMetrics([...make("Applied", 15), ...make("Interview", 12)], { now: new Date(2026, 4, 26) });
+    expect(metrics.atRiskApps).toHaveLength(15);
+    expect(metrics.unscheduledFollowUps).toHaveLength(15);
+    expect(metrics.interviewQueue).toHaveLength(12);
+    expect(metrics.stalledInterviews).toHaveLength(12);
+  });
+});

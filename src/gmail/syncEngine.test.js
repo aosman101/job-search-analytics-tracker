@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEmailEvents, findMatchingApplication } from "./syncEngine";
+import { applyEmailEvents, findMatchingApplication, undoEmailChanges } from "./syncEngine";
 
 let counter = 100;
 const opts = { makeId: () => ++counter, today: "2026-09-30" };
@@ -75,5 +75,22 @@ describe("findMatchingApplication", () => {
   it("does not match on short partial names", () => {
     const apps = [{ id: 1, company: "Arm", role: "x", status: "Applied" }];
     expect(findMatchingApplication(apps, { company: "Pharmacy Group", role: "" })).toBeNull();
+  });
+});
+
+describe("undoEmailChanges", () => {
+  it("reverts only what the sync changed, keeping edits made since", () => {
+    const before = [
+      { id: 1, company: "Acme", status: "Applied" },
+      { id: 2, company: "Globex", status: "Applied", notes: "" },
+    ];
+    const current = [
+      { id: 9, company: "Initech", status: "Applied" },
+      { id: 1, company: "Acme", status: "Rejected" },
+      { id: 2, company: "Globex", status: "Applied", notes: "Edited after the sync" },
+      { id: 3, company: "Added by hand", status: "Applied" },
+    ];
+    const changes = [{ kind: "added", appId: 9 }, { kind: "status", appId: 9 }, { kind: "status", appId: 1 }];
+    expect(undoEmailChanges(current, before, changes)).toEqual([before[0], current[2], current[3]]);
   });
 });
