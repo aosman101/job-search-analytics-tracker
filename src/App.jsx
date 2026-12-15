@@ -1,19 +1,29 @@
-import { Suspense, lazy, useState } from "react";
-import { Monitor as MonitorIcon, Moon, Sun } from "lucide-react";
+import { Suspense, lazy, useRef, useState } from "react";
+import { Lock, Monitor as MonitorIcon, Moon, Sun } from "lucide-react";
 import {
   AUTH_SESSION_KEY,
   readUnlockedSession,
   unlockSeed,
 } from "./auth";
+import changelog from "./data/changelog.json";
 import { useTheme } from "./useTheme";
+import { formatDate } from "./utils/dates";
 
 const JobTracker = lazy(() => import("./JobTracker"));
+const DemoTracker = lazy(() => import("./features/demo/DemoTracker"));
+
+const FACTS = [
+  { title: "No server", text: "The tracker is a static React page. Applications live in the owner's browser, with a backup they can export." },
+  { title: "Real data stays locked", text: "The starting dataset is encrypted with AES-GCM and only opens with the owner's password." },
+  { title: "Email does the typing", text: "An optional Gmail sync logs confirmations, interviews and rejections, all read inside the browser." },
+];
 
 export default function App() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const signInRef = useRef(null);
   const [apps, setApps] = useState([]);
   const [authenticated, setAuthenticated] = useState(readUnlockedSession);
   // Mounted here too so the theme applies on the login screen, not just after
@@ -59,135 +69,97 @@ export default function App() {
   }
 
   return (
-    <main className="login-shell">
-      <section className="login-layout">
-        <div className="login-panel">
-          <div className="login-status-row">
-            <p className="eyebrow">Personal Productivity Tool</p>
-            <div className="login-status-row__end">
-              <span className="privacy-pill">Private Data Protected</span>
+    <main className="visit">
+      <header className="visit-hero">
+        <div className="visit-hero__inner">
+          <div className="visit-top">
+            <span className="visit-brand">Adil's Job Tracker</span>
+            <div className="visit-top__actions">
               <button
                 type="button"
-                className="theme-toggle theme-toggle--onlight"
+                className="theme-toggle"
                 onClick={cycleTheme}
                 title={`Theme: ${themeLabel}. Click to change.`}
                 aria-label={`Change theme. Current setting: ${themeLabel}`}
               >
                 <ThemeIcon size={16} aria-hidden="true" />
               </button>
+              <button type="button" className="app-button app-button--ghost" onClick={() => signInRef.current?.showModal()}>
+                <Lock size={15} aria-hidden="true" />
+                Owner sign in
+              </button>
             </div>
           </div>
-          <h1 className="login-title">Job Search Analytics Tracker</h1>
-          <p className="login-copy">
-            A local-first React dashboard built to manage a real job search: applications,
-            follow-ups, interview stages, outcomes, metrics, and role-specific preparation.
+          <h1 className="visit-title">Know where every application stands</h1>
+          <p className="visit-copy">
+            I built this to run my own job search. My real data is private, but the app below is
+            live: the same screens, filled with made-up applications. Go ahead and change things.
           </p>
+        </div>
+      </header>
 
-          <div className="visitor-brief" aria-label="About this tracker">
-            <div>
-              <span>What this is</span>
-              <strong>A focused operations dashboard for a personal job search workflow.</strong>
-            </div>
-            <div>
-              <span>What stays private</span>
-              <strong>Actual application records are protected behind the unlock screen.</strong>
-            </div>
-          </div>
+      <div className="visit-main">
+        <section aria-label="Live demo">
+          <Suspense fallback={<div className="demo-loading">Loading the demo…</div>}>
+            <DemoTracker theme={resolvedTheme} />
+          </Suspense>
+        </section>
 
-          <div className="info-grid">
-            <article className="info-card">
-              <span className="info-label">Stack</span>
-              <strong>React, Vite, IndexedDB, local backup</strong>
-            </article>
-            <article className="info-card">
-              <span className="info-label">Workflow Coverage</span>
-              <strong>Pipeline, follow-ups, prep, metrics</strong>
-            </article>
-            <article className="info-card">
-              <span className="info-label">Design Goal</span>
-              <strong>Practical, private, and exportable</strong>
-            </article>
-          </div>
-
-          <div className="metric-strip" aria-label="Tracker capabilities">
-            <div>
-              <span className="metric-value">01</span>
-              <strong>Track</strong>
-              <span>Applications, contacts, notes, links, and status changes</span>
-            </div>
-            <div>
-              <span className="metric-value">02</span>
-              <strong>Prioritise</strong>
-              <span>Follow-ups, active interviews, and ghost-risk applications</span>
-            </div>
-            <div>
-              <span className="metric-value">03</span>
-              <strong>Prepare</strong>
-              <span>Stage-aware tips, rehearsed answers, and portfolio evidence</span>
-            </div>
-          </div>
-
-          <div className="operations-panel" aria-label="Dashboard overview">
-            <div className="operations-header">
-              <span>Workspace Overview</span>
-              <strong>Built for repeat job-search decisions, not one-off notes</strong>
-            </div>
-            <div className="operations-grid">
-              {[
-                ["Pipeline", "Live application board with follow-up state and lifecycle timestamps."],
-                ["Metrics", "Conversion rates, rejection timing, ghost risk, and search concentration."],
-                ["Prep", "Stage-by-stage tips and rehearsed answers grounded in real project evidence."],
-                ["Backup", "IndexedDB persistence with local fallback and JSON import/export."],
-              ].map(([title, text]) => (
-                <div className="operation-item" key={title}>
-                  <strong>{title}</strong>
-                  <span>{text}</span>
+        <div className="visit-about">
+          <section>
+            <h2 className="visit-heading">How it works</h2>
+            <dl className="visit-facts">
+              {FACTS.map((fact) => (
+                <div key={fact.title}>
+                  <dt>{fact.title}</dt>
+                  <dd>{fact.text}</dd>
                 </div>
               ))}
-            </div>
-          </div>
+            </dl>
+          </section>
+          <section>
+            <h2 className="visit-heading">What's new</h2>
+            <ul className="visit-news">
+              {changelog.slice(0, 3).map((entry) => (
+                <li key={entry.date + entry.title}>
+                  <details>
+                    <summary><span>{entry.title}</span><time dateTime={entry.date}>{formatDate(entry.date)}</time></summary>
+                    <p>{entry.note}</p>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
+      </div>
 
-        <form className="login-card" onSubmit={handleLogin}>
-          <div className="auth-card-header">
-            <p className="card-kicker">Owner Access</p>
-            <span className="auth-lock" aria-hidden="true">⌁</span>
-          </div>
-          <h2 className="auth-heading">Unlock your tracker</h2>
-          <p className="auth-intro">
-            Credentials are required to decrypt the starter dataset and open the private dashboard.
-          </p>
+      <dialog
+        ref={signInRef}
+        className="visit-dialog"
+        aria-labelledby="sign-in-title"
+        onClick={(event) => { if (event.target === signInRef.current) signInRef.current.close(); }}
+      >
+        <form className="visit-dialog__body" onSubmit={handleLogin}>
+          <h2 className="visit-dialog__title" id="sign-in-title">Unlock the tracker</h2>
+          <p className="visit-dialog__text">Only the owner can sign in. Everyone else can use the demo.</p>
 
-          <div className="auth-summary">
-            <div>
-              <span>Session</span>
-              <strong>Private browser session</strong>
-            </div>
-            <div>
-              <span>Data</span>
-              <strong>Stored locally after unlock</strong>
-            </div>
-          </div>
-
-          <label className="field-label" htmlFor="username">
-            Username
-          </label>
+          <label className="field-label" htmlFor="username">Username</label>
           <input
             id="username"
             className="auth-input"
             autoComplete="username"
+            required
             value={username}
             onChange={(event) => setUsername(event.target.value)}
           />
 
-          <label className="field-label" htmlFor="password">
-            Password
-          </label>
+          <label className="field-label" htmlFor="password">Password</label>
           <input
             id="password"
             className="auth-input"
             type="password"
             autoComplete="current-password"
+            required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
@@ -196,15 +168,11 @@ export default function App() {
           {error && <p className="auth-error" role="alert">{error}</p>}
 
           <button className="auth-button" disabled={busy} type="submit">
-            {busy ? "Unlocking..." : "Unlock Tracker"}
+            {busy ? "Unlocking…" : "Unlock"}
           </button>
-
-          <p className="auth-note">
-            Visitors can review what the tool does from this page. Private job-search data is only
-            available after unlock and remains in browser storage.
-          </p>
+          <button className="visit-dialog__cancel" type="button" onClick={() => signInRef.current?.close()}>Back to the demo</button>
         </form>
-      </section>
+      </dialog>
     </main>
   );
 }
