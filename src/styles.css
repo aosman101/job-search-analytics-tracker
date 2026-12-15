@@ -4342,3 +4342,22 @@ textarea.field__control {
   color: var(--ink);
   font-weight: 700;
 }
+
+@media (max-width: 560px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pipe-list--wrap .pipe-row__ident {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+
+  .pipe-list--wrap .pipe-row__name {
+    flex-shrink: 1;
+  }
+
+  .pipe-list--wrap .pipe-row__detail {
+    white-space: normal;
+  }
+}
