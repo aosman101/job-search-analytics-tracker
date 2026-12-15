@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { STATUS_CONFIG } from "../../constants";
 import { daysUntilGhost } from "../../utils/applicationMetrics";
 import { daysBetween, formatDate, relativeDay } from "../../utils/dates";
@@ -14,7 +14,7 @@ function focusDetail({ app, kind }, today) {
     return late === 0 ? "Follow-up due today" : `Follow-up ${late} day${late !== 1 ? "s" : ""} overdue`;
   }
   const left = daysUntilGhost(app);
-  return `Ghosted in ${left} day${left !== 1 ? "s" : ""} without contact`;
+  return `${left} day${left !== 1 ? "s" : ""} until ghosted`;
 }
 
 const ROW_TONE = { interview: "interview", due: "late", risk: "risk" };
@@ -27,6 +27,7 @@ export default function HomeView({ apps, metrics, isDismissed, otherActions, rol
   const { today } = metrics;
   const [weekStart, setWeekStart] = useState(null);
   const [expanded, setExpanded] = useState(false);
+  const weeksRef = useRef(null);
   const focus = buildFocusList(metrics, isDismissed);
   const weeks = useMemo(() => buildWeeks(metrics.sorted, today), [metrics.sorted, today]);
   const maxWeek = Math.max(1, ...weeks.map((week) => week.apps.length));
@@ -40,9 +41,16 @@ export default function HomeView({ apps, metrics, isDismissed, otherActions, rol
     setExpanded(false);
   };
 
+  // The list it changes sits further down the page, so bring it into view.
+  const showThisWeek = () => {
+    setWeekStart(weeks[weeks.length - 1].start);
+    setExpanded(false);
+    weeksRef.current?.scrollIntoView({ block: "nearest" });
+  };
+
   const stats = [
     { label: "Active search", value: metrics.activeApplications, note: "roles still in play", onClick: () => onOpenPipeline("all") },
-    { label: "This week", value: thisWeek, note: "applications since Monday", tone: thisWeek === 0 ? "idle" : null, onClick: () => { setWeekStart(weeks[weeks.length - 1].start); setExpanded(false); } },
+    { label: "This week", value: thisWeek, note: "applications since Monday", tone: thisWeek === 0 ? "idle" : null, onClick: showThisWeek },
     { label: "Follow-ups due", value: metrics.dueFollowUps.length, note: "waiting on you", tone: metrics.dueFollowUps.length > 0 ? "attention" : "idle", onClick: () => onOpenPipeline("due") },
     { label: "Interviews", value: metrics.interviewQueue.length, note: "interviews and offers", tone: metrics.interviewQueue.length > 0 ? "active" : "idle", onClick: () => onOpenPipeline("interviews") },
   ];
@@ -70,7 +78,7 @@ export default function HomeView({ apps, metrics, isDismissed, otherActions, rol
         {focus.length === 0 ? (
           <p className="muted-note">{apps.length === 0 ? "Add your first application to get started." : "You're all caught up. Nothing is due or at risk right now."}</p>
         ) : (
-          <ul className="pipe-list">
+          <ul className="pipe-list pipe-list--wrap">
             {focus.slice(0, FOCUS_ROWS).map((item) => {
               const { app, kind } = item;
               return (
@@ -113,7 +121,7 @@ export default function HomeView({ apps, metrics, isDismissed, otherActions, rol
       </section>
 
       <div className="dash-grid dash-grid--wide dash-grid--flush">
-        <section className="section-card">
+        <section className="section-card" ref={weeksRef}>
           <div className="section-card__header">
             <div>
               <h3 className="section-card__title">Applications by week</h3>
@@ -143,7 +151,7 @@ export default function HomeView({ apps, metrics, isDismissed, otherActions, rol
           {rows.length === 0 ? (
             <p className="muted-note">{selectedWeek ? "Nothing sent that week." : "No applications yet."}</p>
           ) : (
-            <ul className="pipe-list">
+            <ul className="pipe-list pipe-list--wrap">
               {rows.map((app) => (
                 <li key={app.id} className="pipe-row">
                   <button type="button" className="pipe-row__ident" onClick={() => onOpen(app.id)} title={`Open ${app.company}`}>
