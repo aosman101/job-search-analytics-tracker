@@ -1,6 +1,11 @@
 [
   {
     "date": "2026-12-15",
+    "title": "Try it without signing in",
+    "note": "The front page now runs a live demo on made-up applications. Interview Prep became practice cards with short speaking points, a searchable answer list, and a one-page cheat sheet."
+  },
+  {
+    "date": "2026-12-15",
     "title": "A Home tab you can work from",
     "note": "Act on due follow-ups straight from Home, explore applications by week, and jump to any role or location. Analytics no longer guesses missing reply dates."
   },

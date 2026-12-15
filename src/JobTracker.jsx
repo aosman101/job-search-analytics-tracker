@@ -55,7 +55,7 @@ const TABS = [
   { id: "Job Search", icon: SearchIcon, label: "Job Search", description: "Track applications and manage search activity" },
   { id: "Pipeline", icon: RouteIcon, label: "Pipeline", description: "Follow-ups, interviews, and ghost-risk items" },
   { id: "Analytics", icon: BarChartIcon, label: "Analytics", description: "Performance, outcomes, and momentum trends" },
-  { id: "Interview Prep", icon: TargetIcon, label: "Interview Prep", description: "Stage-aware tips, rehearsed answers, and your evidence" },
+  { id: "Interview Prep", icon: TargetIcon, label: "Interview Prep", description: "Practise answers, look one up, or skim the cheat sheet" },
 ];
 // ---------------------------------------------------------------------------
 // Helpers
@@ -903,40 +903,43 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
         className="tracker-main"
       >
 
-        <div className="dash-grid dash-grid--split">
-          <SectionCard title={activeTabMeta.label} subtitle={activeTabMeta.description}>
-            <p className="section-lede">{homeInsight}</p>
-          </SectionCard>
-          <SectionCard
-            title="Today"
-            subtitle="Quick pulse on the search"
-            actions={
-              <button
-                type="button"
-                className="soft-button soft-button--icon"
-                disabled={gmail.syncing}
-                onClick={() => ((gmail.settings.connected && gmail.settings.clientId) || gmail.bridgeReady ? gmail.sync({ interactive: true }) : setGmailOpen(true))}
-                title={gmail.settings.connected ? "Check Gmail for new confirmations and rejections" : "Connect Gmail to log applications automatically"}
-              >
-                <Mail size={14} aria-hidden="true" />
-                {gmail.syncing ? "Syncing…" : gmail.settings.connected || gmail.bridgeReady ? "Sync Gmail" : "Connect Gmail"}
-              </button>
-            }
-          >
-            <div className="pulse-grid">
-              {[
-                { label: "Applied", value: todayCount, token: "var(--status-applied)" },
-                { label: "Due", value: dueFollowUps.length, token: "var(--status-followup)" },
-                { label: "Interviews", value: interviewQueue.length, token: "var(--status-interview)" },
-              ].map((item) => (
-                <div key={item.label} className="pulse-item" style={{ "--pulse-ink": item.token }}>
-                  <div className="pulse-item__value">{item.value}</div>
-                  <div className="pulse-item__label">{item.label}</div>
-                </div>
-              ))}
-            </div>
-          </SectionCard>
-        </div>
+        {/* Interview Prep opens straight onto the practice card. */}
+        {activeTab !== "Interview Prep" && (
+          <div className="dash-grid dash-grid--split">
+            <SectionCard title={activeTabMeta.label} subtitle={activeTabMeta.description}>
+              <p className="section-lede">{homeInsight}</p>
+            </SectionCard>
+            <SectionCard
+              title="Today"
+              subtitle="Quick pulse on the search"
+              actions={
+                <button
+                  type="button"
+                  className="soft-button soft-button--icon"
+                  disabled={gmail.syncing}
+                  onClick={() => ((gmail.settings.connected && gmail.settings.clientId) || gmail.bridgeReady ? gmail.sync({ interactive: true }) : setGmailOpen(true))}
+                  title={gmail.settings.connected ? "Check Gmail for new confirmations and rejections" : "Connect Gmail to log applications automatically"}
+                >
+                  <Mail size={14} aria-hidden="true" />
+                  {gmail.syncing ? "Syncing…" : gmail.settings.connected || gmail.bridgeReady ? "Sync Gmail" : "Connect Gmail"}
+                </button>
+              }
+            >
+              <div className="pulse-grid">
+                {[
+                  { label: "Applied", value: todayCount, token: "var(--status-applied)" },
+                  { label: "Due", value: dueFollowUps.length, token: "var(--status-followup)" },
+                  { label: "Interviews", value: interviewQueue.length, token: "var(--status-interview)" },
+                ].map((item) => (
+                  <div key={item.label} className="pulse-item" style={{ "--pulse-ink": item.token }}>
+                    <div className="pulse-item__value">{item.value}</div>
+                    <div className="pulse-item__label">{item.label}</div>
+                  </div>
+                ))}
+              </div>
+            </SectionCard>
+          </div>
+        )}
 
         {ghostedBanner.length > 0 && (
           <div className="banner">
@@ -953,8 +956,8 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
           </div>
         )}
 
-        {/* Home and Pipeline both list the due follow-ups themselves. */}
-        {bannerDue.length > 0 && activeTab !== "Pipeline" && activeTab !== "Home" && !isDismissed(bannerKey) && (
+        {/* Home and Pipeline list the due follow-ups themselves; Interview Prep stays clear for practice. */}
+        {bannerDue.length > 0 && !["Home", "Pipeline", "Interview Prep"].includes(activeTab) && !isDismissed(bannerKey) && (
           <div className="banner" data-tone="warning">
             <p className="banner__title">
               <span aria-hidden="true">🔔 </span>
@@ -977,8 +980,8 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
           </div>
         )}
 
-        {/* The daily logging nudge would only push the two review tabs down. */}
-        {activeTab !== "Pipeline" && activeTab !== "Analytics" && (
+        {/* The daily logging nudge would only push the review and practice tabs down. */}
+        {!["Pipeline", "Analytics", "Interview Prep"].includes(activeTab) && (
           <div className="banner" data-tone={todayBannerTone}>
             <div>
               <p className="banner__title">
