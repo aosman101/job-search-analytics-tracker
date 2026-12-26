@@ -1,81 +1,86 @@
+// The .js extension lets Node resolve this too, for scripts/encrypt-prep.js.
+import { decryptJson } from "./crypto.js";
+
+export const AUTH_USERNAME = "aosman1017";
+export const AUTH_SESSION_KEY = "adil-job-tracker-session";
+const PREP_SESSION_KEY = "adil-job-tracker-prep";
+
 /**
- * The encrypted dataset is bigger than the rest of the front page put together,
- * so it is only fetched once someone opens the sign-in dialog.
+ * The encrypted files are bigger than the rest of the front page put together,
+ * so they are only fetched once someone opens the sign-in dialog.
  */
-export async function loadSeed() {
+async function load(request) {
   try {
-    return (await import("./secureSeed.json")).default;
+    return (await request()).default;
   } catch (cause) {
     throw Object.assign(new Error("Couldn't load the encrypted data. Check your connection, reload the page, and try again."), { code: "load", cause });
   }
 }
+const loadSeed = () => load(() => import("./secureSeed.json"));
+const loadPrep = () => load(() => import("./securePrep.json"));
 
-export const AUTH_USERNAME = "aosman1017";
-export const AUTH_SESSION_KEY = "adil-job-tracker-session";
-
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-
-function decodeBase64(value) {
-  return Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+/** Starts both downloads early, so unlocking doesn't wait for them. */
+export function preloadEncrypted() {
+  Promise.all([loadSeed(), loadPrep()]).catch(() => {});
 }
 
-async function deriveKey(secureSeed, username, password) {
-  const keyMaterial = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(`${username}:${password}`),
-    "PBKDF2",
-    false,
-    ["deriveKey"],
-  );
+// Backs up sessionStorage, which some privacy settings block.
+let prepInMemory = null;
 
-  return crypto.subtle.deriveKey(
-    {
-      name: "PBKDF2",
-      salt: decodeBase64(secureSeed.salt),
-      iterations: secureSeed.iterations,
-      hash: "SHA-256",
-    },
-    keyMaterial,
-    {
-      name: "AES-GCM",
-      length: 256,
-    },
-    false,
-    ["decrypt"],
-  );
+/**
+ * Interview prep for the current sign-in, or null if it isn't unlocked. Held for
+ * this tab's session only: closing the tab or locking the tracker forgets it.
+ */
+export function readPrep() {
+  if (prepInMemory) return prepInMemory;
+  try {
+    prepInMemory = JSON.parse(sessionStorage.getItem(PREP_SESSION_KEY));
+  } catch (_) {
+    prepInMemory = null;
+  }
+  return prepInMemory;
 }
 
-export async function unlockSeed(username, password) {
+function rememberPrep(prep) {
+  prepInMemory = prep;
+  try {
+    if (prep) sessionStorage.setItem(PREP_SESSION_KEY, JSON.stringify(prep));
+    else sessionStorage.removeItem(PREP_SESSION_KEY);
+  } catch (_) {
+    // Still available until the page reloads.
+  }
+}
+
+/** Checks the sign-in and returns the starter applications, unlocking interview prep too. */
+export async function unlock(username, password) {
   if (typeof crypto?.subtle === "undefined") {
     throw Object.assign(new Error("This browser can't decrypt the tracker. Try an up-to-date browser over HTTPS."), { code: "unsupported" });
   }
+  const credentials = { username: username.trim(), password };
+  if (credentials.username !== AUTH_USERNAME) throw new Error("Incorrect username or password.");
 
-  const normalizedUsername = username.trim();
-  if (normalizedUsername !== AUTH_USERNAME) {
-    throw new Error("Incorrect username or password.");
+  const [seed, prep] = await Promise.all([
+    loadSeed().then((box) => decryptJson(box, credentials)),
+    // Prep failing to open shouldn't keep you out of your applications; the
+    // Interview Prep tab explains what to do.
+    loadPrep().then((box) => decryptJson(box, credentials)).catch(() => null),
+  ]);
+  rememberPrep(prep);
+  try {
+    sessionStorage.setItem(AUTH_SESSION_KEY, "unlocked");
+  } catch (_) {
+    // The sign-in lasts until the page reloads.
   }
+  return Array.isArray(seed?.apps) ? seed.apps : [];
+}
 
-  const secureSeed = await loadSeed();
-  const key = await deriveKey(secureSeed, normalizedUsername, password);
-  const payload = decodeBase64(secureSeed.ciphertext);
-  const tagLength = 16;
-  const encrypted = payload.slice(0, payload.length - tagLength);
-  const tag = payload.slice(payload.length - tagLength);
-  const combined = new Uint8Array(encrypted.length + tag.length);
-  combined.set(encrypted);
-  combined.set(tag, encrypted.length);
-
-  const decrypted = await crypto.subtle.decrypt(
-    {
-      name: "AES-GCM",
-      iv: decodeBase64(secureSeed.iv),
-    },
-    key,
-    combined,
-  );
-
-  return JSON.parse(decoder.decode(decrypted));
+export function lock() {
+  rememberPrep(null);
+  try {
+    sessionStorage.removeItem(AUTH_SESSION_KEY);
+  } catch (_) {
+    // Nothing was stored.
+  }
 }
 
 export function readUnlockedSession() {

@@ -6,5 +6,9 @@ dist
 job-tracker-backup.json
 job-tracker-backup-json.rtf
 
+# Interview answers in readable form. Only the encrypted copy is published.
+private/
+src/data/interview-prep.json
+
 .env
 .env.local

@@ -520,7 +520,7 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
 
           {activeTab === "Interview Prep" && (
             <Suspense fallback={<div className="suspense-fallback">Loading interview prep…</div>}>
-              <InterviewPrep apps={apps} />
+              <InterviewPrep apps={apps} onLogout={onLogout} />
             </Suspense>
           )}
         </ErrorBoundary>

@@ -1,17 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import prepData from "./data/interview-prep.json";
+import { readPrep } from "./auth";
 import { relativeDay, todayISO } from "./utils/dates";
 import { activeInterviews, buildDeck, detectRoleType } from "./utils/prep";
 
-// All prep content lives in src/data/interview-prep.json so answers can be
-// edited without touching component code. `points` are the short version of
-// each `answer`, one per `structure` step.
-const { profile: PROFILE, keyNumbers: KEY_NUMBERS, coreTips: CORE_TIPS, stagePlaybook: STAGES, questions: QUESTIONS, projects: PROJECTS } = prepData;
-
-const CATEGORIES = [...new Set(QUESTIONS.map((q) => q.category))];
 const MODES = [
   { id: "practise", label: "Practise" },
-  { id: "answers", label: `All ${QUESTIONS.length} answers` },
+  { id: "answers", label: "All answers" },
   { id: "sheet", label: "Cheat sheet" },
 ];
 const RATINGS_KEY = "adil-job-tracker-prep-ratings";
@@ -62,9 +56,9 @@ function Answer({ question }) {
   );
 }
 
-function Practise({ stage, roleType, ratings, onRate }) {
+function Practise({ questions, stage, roleType, ratings, onRate }) {
   // The order is fixed when a round starts, so rating a card doesn't reshuffle it.
-  const [deck, setDeck] = useState(() => buildDeck(QUESTIONS, { stage, roleType, ratings }));
+  const [deck, setDeck] = useState(() => buildDeck(questions, { stage, roleType, ratings }));
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const revealRef = useRef(null);
@@ -90,7 +84,7 @@ function Practise({ stage, roleType, ratings, onRate }) {
         {weak.length > 0 && <ul className="prep-weak">{weak.map((item) => <li key={item.id}>{item.question}</li>)}</ul>}
         <div className="prep-card__actions">
           {weak.length > 0 && <button type="button" className="modal-button modal-button--primary" ref={revealRef} onClick={() => restart(weak)}>Practise those again</button>}
-          <button type="button" className="modal-button modal-button--secondary" ref={weak.length === 0 ? revealRef : undefined} onClick={() => restart(buildDeck(QUESTIONS, { stage, roleType, ratings }))}>Go through all {stage ? "of this round" : QUESTIONS.length}</button>
+          <button type="button" className="modal-button modal-button--secondary" ref={weak.length === 0 ? revealRef : undefined} onClick={() => restart(buildDeck(questions, { stage, roleType, ratings }))}>Go through all {stage ? "of this round" : questions.length}</button>
         </div>
       </div>
     );
@@ -125,13 +119,14 @@ function Practise({ stage, roleType, ratings, onRate }) {
   );
 }
 
-function Answers({ ratings, onRate }) {
+function Answers({ questions, ratings, onRate }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
-  const [selectedId, setSelectedId] = useState(QUESTIONS[0].id);
+  const [selectedId, setSelectedId] = useState(questions[0].id);
   const answerRef = useRef(null);
+  const categories = useMemo(() => [...new Set(questions.map((q) => q.category))], [questions]);
   const term = search.trim().toLowerCase();
-  const matches = QUESTIONS.filter((q) => (
+  const matches = questions.filter((q) => (
     (category === "All" || q.category === category)
     && (!term || [q.question, q.answer, q.evidence, q.category].some((text) => text.toLowerCase().includes(term)))
   ));
@@ -143,7 +138,7 @@ function Answers({ ratings, onRate }) {
         <input type="search" className="search-input" aria-label="Search questions and answers" placeholder="Search questions and answers" value={search} onChange={(event) => setSearch(event.target.value)} />
         <select className="search-select" aria-label="Filter by topic" value={category} onChange={(event) => setCategory(event.target.value)}>
           <option value="All">Topic: All</option>
-          {CATEGORIES.map((name) => <option key={name} value={name}>{name}</option>)}
+          {categories.map((name) => <option key={name} value={name}>{name}</option>)}
         </select>
       </div>
       {!selected ? (
@@ -180,23 +175,24 @@ function Answers({ ratings, onRate }) {
   );
 }
 
-function CheatSheet() {
-  const projects = [...PROJECTS].sort((a, b) => Number(b.tier === "headline") - Number(a.tier === "headline"));
+function CheatSheet({ prep }) {
+  const { profile } = prep;
+  const projects = [...prep.projects].sort((a, b) => Number(b.tier === "headline") - Number(a.tier === "headline"));
   return (
     <div className="prep-sheet">
       <section className="section-card prep-sheet__wide">
         <div className="section-card__header">
           <h3 className="section-card__title">Your 30-second pitch</h3>
-          <CopyButton text={PROFILE.elevatorPitch} label="Copy pitch" />
+          <CopyButton text={profile.elevatorPitch} label="Copy pitch" />
         </div>
-        <p className="prep-pitch">{PROFILE.elevatorPitch}</p>
+        <p className="prep-pitch">{profile.elevatorPitch}</p>
         <p className="muted-note">Swap the last line for something specific to the company.</p>
       </section>
 
       <section className="section-card">
         <h3 className="section-card__title">Numbers to know cold</h3>
         <dl className="prep-numbers">
-          {KEY_NUMBERS.map((item) => (
+          {prep.keyNumbers.map((item) => (
             <div key={item.label}><dt>{item.value}</dt><dd><strong>{item.label}</strong> {item.detail}</dd></div>
           ))}
         </dl>
@@ -205,7 +201,7 @@ function CheatSheet() {
       <section className="section-card">
         <h3 className="section-card__title">Rules for every round</h3>
         <dl className="prep-rules">
-          {CORE_TIPS.map((tip) => <div key={tip.title}><dt>{tip.title}</dt><dd>{tip.body}</dd></div>)}
+          {prep.coreTips.map((tip) => <div key={tip.title}><dt>{tip.title}</dt><dd>{tip.body}</dd></div>)}
         </dl>
       </section>
 
@@ -228,7 +224,7 @@ function CheatSheet() {
         </div>
       </section>
 
-      {PROFILE.workExperience.map((job) => (
+      {profile.workExperience.map((job) => (
         <section className="section-card" key={job.company}>
           <h3 className="section-card__title">{job.role}</h3>
           <p className="section-card__subtitle">{job.company}, {job.location}. {job.period}</p>
@@ -238,10 +234,10 @@ function CheatSheet() {
 
       <section className="section-card prep-sheet__wide">
         <h3 className="section-card__title">Stack and links</h3>
-        <p className="prep-stack">{PROFILE.coreSkills.join(", ")}</p>
+        <p className="prep-stack">{profile.coreSkills.join(", ")}</p>
         <p className="muted-note">Asked what you work with? Python and SQL first, then dbt and Airflow, then databases, then streaming.</p>
         <div className="chip-row">
-          {Object.entries({ GitHub: PROFILE.links.github, Portfolio: PROFILE.links.portfolio, LinkedIn: PROFILE.links.linkedin }).map(([name, href]) => (
+          {Object.entries({ GitHub: profile.links.github, Portfolio: profile.links.portfolio, LinkedIn: profile.links.linkedin }).map(([name, href]) => (
             <a key={name} className="chip-button chip-button--accent" href={href} target="_blank" rel="noopener noreferrer">{name}</a>
           ))}
         </div>
@@ -250,11 +246,29 @@ function CheatSheet() {
   );
 }
 
-export default function InterviewPrep({ apps = [] }) {
+/**
+ * Interview prep is published encrypted and unlocked by signing in. The answers
+ * are written in private/interview-prep.json, which never leaves this computer
+ * unencrypted. `points` are the short version of each `answer`, one per step.
+ */
+export default function InterviewPrep({ apps = [], onLogout = null }) {
+  const [prep] = useState(readPrep);
+  if (prep) return <PrepScreens apps={apps} prep={prep} />;
+  return (
+    <div className="empty-state">
+      <p className="empty-state__text"><strong>Interview prep is locked.</strong></p>
+      <p className="empty-state__text">Sign in again to open it. If it stays locked, run <code>npm run encrypt</code> with your current password and publish the result.</p>
+      {onLogout && <button type="button" className="modal-button modal-button--primary" onClick={onLogout}>Sign in again</button>}
+    </div>
+  );
+}
+
+function PrepScreens({ apps, prep }) {
+  const { stagePlaybook: stages, questions } = prep;
   const today = todayISO();
   const interviews = useMemo(() => activeInterviews(apps, today), [apps, today]);
   const [mode, setMode] = useState("practise");
-  const [focusId, setFocusId] = useState(() => (interviews[0] ? `app:${interviews[0].id}` : `stage:${STAGES[0].stage}`));
+  const [focusId, setFocusId] = useState(() => (interviews[0] ? `app:${interviews[0].id}` : `stage:${stages[0].stage}`));
   const [ratings, setRatings] = useState(loadRatings);
 
   const rate = (id, rating) => {
@@ -266,10 +280,10 @@ export default function InterviewPrep({ apps = [] }) {
   };
 
   const interview = interviews.find((app) => focusId === `app:${app.id}`) || null;
-  const stageName = interview ? interview.interviewStage || STAGES[0].stage : focusId.replace("stage:", "");
-  const stage = STAGES.find((item) => item.stage === stageName) || null;
+  const stageName = interview ? interview.interviewStage || stages[0].stage : focusId.replace("stage:", "");
+  const stage = stages.find((item) => item.stage === stageName) || null;
   const roleType = interview ? detectRoleType(interview.role) : null;
-  const round = buildDeck(QUESTIONS, { stage, roleType });
+  const round = buildDeck(questions, { stage, roleType });
   const ready = round.filter((question) => ratings[question.id] === "ready").length;
 
   return (
@@ -290,8 +304,8 @@ export default function InterviewPrep({ apps = [] }) {
                 </optgroup>
               )}
               <optgroup label="Any round">
-                {STAGES.map((item) => <option key={item.stage} value={`stage:${item.stage}`}>{item.stage}</option>)}
-                <option value="everything">All {QUESTIONS.length} questions</option>
+                {stages.map((item) => <option key={item.stage} value={`stage:${item.stage}`}>{item.stage}</option>)}
+                <option value="everything">All {questions.length} questions</option>
               </optgroup>
             </select>
           </label>
@@ -300,7 +314,7 @@ export default function InterviewPrep({ apps = [] }) {
 
       {mode === "practise" && (
         <div className="prep-practise">
-          <Practise key={focusId} stage={stage} roleType={roleType} ratings={ratings} onRate={rate} />
+          <Practise key={focusId} questions={questions} stage={stage} roleType={roleType} ratings={ratings} onRate={rate} />
           <aside className="section-card prep-brief">
             <h3 className="section-card__title">{interview ? interview.company : stage ? stage.stage : "Everything"}</h3>
             {interview && (
@@ -319,8 +333,8 @@ export default function InterviewPrep({ apps = [] }) {
           </aside>
         </div>
       )}
-      {mode === "answers" && <Answers ratings={ratings} onRate={rate} />}
-      {mode === "sheet" && <CheatSheet />}
+      {mode === "answers" && <Answers questions={questions} ratings={ratings} onRate={rate} />}
+      {mode === "sheet" && <CheatSheet prep={prep} />}
     </>
   );
 }

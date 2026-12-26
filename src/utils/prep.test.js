@@ -1,20 +1,5 @@
 import { describe, expect, it } from "vitest";
-import prepData from "../data/interview-prep.json";
 import { activeInterviews, buildDeck, detectRoleType } from "./prep";
-
-describe("interview prep content", () => {
-  it("gives every answer one speaking point per step", () => {
-    for (const question of prepData.questions) {
-      expect(question.points, question.id).toHaveLength(question.structure.length);
-      expect(question.points.every((point) => point.trim().length > 0), question.id).toBe(true);
-    }
-  });
-
-  it("only points stages at questions that exist", () => {
-    const ids = new Set(prepData.questions.map((question) => question.id));
-    expect(prepData.stagePlaybook.flatMap((stage) => stage.questions).filter((id) => !ids.has(id))).toEqual([]);
-  });
-});
 
 describe("active interviews", () => {
   it("lists dated upcoming interviews first and leaves out closed applications", () => {

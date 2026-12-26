@@ -90,6 +90,18 @@ How it works:
 - Records added from email get a "from Gmail" flag. The details view links each email back to Gmail. Every sync can be undone from the toast, and undoing keeps any edits you made since.
 - With Google sign-in, the browser token lasts one hour. While a token is valid, the tracker syncs when opened and every 15 minutes. After that, click **Sync now** (Google won't ask again once you've approved it). A static site cannot sync while the tab is closed.
 
+## Interview Prep Content
+
+Your answers live in `private/interview-prep.json`, which Git ignores. Only an encrypted copy, `src/securePrep.json`, is published, and signing in unlocks it.
+
+1. Edit `private/interview-prep.json`.
+2. Run `npm run encrypt` in a terminal and type your tracker password. It is checked against your existing data first, so a typo can't lock you out.
+3. Commit `src/securePrep.json` and push. Sign in again to see the new version.
+
+To change the password, run `npm run encrypt -- --new-password`. It re-encrypts your starter applications too.
+
+Keep a backup of the `private` folder: it is the only readable copy.
+
 ## Deploy
 
 The GitHub Actions workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) publishes the app to GitHub Pages from `main`. The tests run on every push, and a failing one stops the release.

@@ -1,11 +1,6 @@
 import { Suspense, lazy, useRef, useState } from "react";
 import { Lock, Monitor as MonitorIcon, Moon, Sun } from "lucide-react";
-import {
-  AUTH_SESSION_KEY,
-  loadSeed,
-  readUnlockedSession,
-  unlockSeed,
-} from "./auth";
+import { lock, preloadEncrypted, readUnlockedSession, unlock } from "./auth";
 import ErrorBoundary from "./components/ErrorBoundary";
 import changelog from "./data/changelog.json";
 import { useTheme } from "./useTheme";
@@ -17,7 +12,7 @@ const DemoTracker = lazy(() => import("./features/demo/DemoTracker"));
 const FACTS = [
   { title: "Built for daily use", text: "Five screens cover the whole search: Home, Job Search, Pipeline, Analytics, and Interview Prep, with light and dark themes, keyboard shortcuts, and a phone layout." },
   { title: "No server", text: "The tracker is a static React page. Data lives in the owner's browser, with a backup they can export." },
-  { title: "Real data stays locked", text: "The starting dataset is encrypted with AES-GCM and only opens with the owner's password." },
+  { title: "Real data stays locked", text: "The starting dataset and interview notes are encrypted with AES-GCM and only open with the owner's password." },
   { title: "Email does the typing", text: "An optional Gmail sync logs confirmations, interviews and rejections. The sorting happens in the browser." },
 ];
 
@@ -41,11 +36,7 @@ export default function App() {
     setError("");
 
     try {
-      const payload = await unlockSeed(username, password);
-      const nextApps = Array.isArray(payload?.apps) ? payload.apps : [];
-
-      sessionStorage.setItem(AUTH_SESSION_KEY, "unlocked");
-      setApps(nextApps);
+      setApps(await unlock(username, password));
       setAuthenticated(true);
       setPassword("");
     } catch (failure) {
@@ -59,11 +50,11 @@ export default function App() {
   function openSignIn() {
     signInRef.current?.showModal();
     // Fetched while the password is typed, so unlocking doesn't wait for it.
-    loadSeed().catch(() => {});
+    preloadEncrypted();
   }
 
   function handleLogout() {
-    sessionStorage.removeItem(AUTH_SESSION_KEY);
+    lock();
     setApps([]);
     setAuthenticated(false);
     setPassword("");
