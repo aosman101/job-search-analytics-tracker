@@ -1,4 +1,14 @@
-import secureSeed from "./secureSeed.json";
+/**
+ * The encrypted dataset is bigger than the rest of the front page put together,
+ * so it is only fetched once someone opens the sign-in dialog.
+ */
+export async function loadSeed() {
+  try {
+    return (await import("./secureSeed.json")).default;
+  } catch (cause) {
+    throw Object.assign(new Error("Couldn't load the encrypted data. Check your connection, reload the page, and try again."), { code: "load", cause });
+  }
+}
 
 export const AUTH_USERNAME = "aosman1017";
 export const AUTH_SESSION_KEY = "adil-job-tracker-session";
@@ -10,7 +20,7 @@ function decodeBase64(value) {
   return Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
 }
 
-async function deriveKey(username, password) {
+async function deriveKey(secureSeed, username, password) {
   const keyMaterial = await crypto.subtle.importKey(
     "raw",
     encoder.encode(`${username}:${password}`),
@@ -38,7 +48,7 @@ async function deriveKey(username, password) {
 
 export async function unlockSeed(username, password) {
   if (typeof crypto?.subtle === "undefined") {
-    throw new Error("This browser does not support Web Crypto.");
+    throw Object.assign(new Error("This browser can't decrypt the tracker. Try an up-to-date browser over HTTPS."), { code: "unsupported" });
   }
 
   const normalizedUsername = username.trim();
@@ -46,7 +56,8 @@ export async function unlockSeed(username, password) {
     throw new Error("Incorrect username or password.");
   }
 
-  const key = await deriveKey(normalizedUsername, password);
+  const secureSeed = await loadSeed();
+  const key = await deriveKey(secureSeed, normalizedUsername, password);
   const payload = decodeBase64(secureSeed.ciphertext);
   const tagLength = 16;
   const encrypted = payload.slice(0, payload.length - tagLength);
