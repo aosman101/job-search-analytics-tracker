@@ -136,11 +136,10 @@ export default function HomeView({ apps, metrics, isDismissed, otherActions, rol
                 type="button"
                 className="week-bar"
                 aria-pressed={weekStart === week.start}
-                aria-label={`Week of ${week.label}: ${week.apps.length} application${week.apps.length !== 1 ? "s" : ""}`}
                 onClick={() => selectWeek(week.start)}
               >
                 <span className="week-bar__plot">
-                  <span className="week-bar__count">{week.apps.length}</span>
+                  <span className="week-bar__count">{week.apps.length}<span className="sr-only"> application{week.apps.length !== 1 ? "s" : ""}, week of </span></span>
                   <span className="week-bar__fill" style={{ height: `${(week.apps.length / maxWeek) * 72}px` }} />
                 </span>
                 <span className="week-bar__label">{week.label}</span>

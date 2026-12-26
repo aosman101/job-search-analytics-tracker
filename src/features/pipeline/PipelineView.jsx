@@ -177,7 +177,7 @@ export default function PipelineView({ apps, metrics, today, initialFilter = "al
             className="pipe-stage"
             data-status={stage.status}
             title={`Show ${stage.status} applications in Job Search`}
-            aria-label={`${stage.status}: ${stage.count} application${stage.count !== 1 ? "s" : ""}. Show in Job Search.`}
+            aria-label={`${stage.count} ${stage.status} application${stage.count !== 1 ? "s" : ""}. Show in Job Search.`}
             onClick={() => onShowStatus(stage.status)}
           >
             <span className="pipe-stage__count">{stage.count}</span>

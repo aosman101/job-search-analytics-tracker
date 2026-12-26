@@ -105,7 +105,7 @@ export default function JobSearchView({ apps, today, filters, onFilter, onClear,
               className="status-filter"
               data-status={label === "All" ? undefined : label}
               aria-pressed={filters.status === label}
-              aria-label={`Filter by ${label}: ${count} application${count !== 1 ? "s" : ""}`}
+              aria-label={`${count} ${label}. Filter the list.`}
               onClick={() => onFilter({ status: label })}
             >
               <div className="status-filter__count">{count}</div>
