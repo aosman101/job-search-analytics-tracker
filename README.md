@@ -92,7 +92,7 @@ How it works:
 
 ## Deploy
 
-The GitHub Actions workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) publishes the app to GitHub Pages from `main`. The tests run first, and a failing test stops the release.
+The GitHub Actions workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) publishes the app to GitHub Pages from `main`. The tests run on every push, and a failing one stops the release.
 
 ## Notes
 
