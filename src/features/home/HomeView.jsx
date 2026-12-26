@@ -89,15 +89,15 @@ export default function HomeView({ apps, metrics, isDismissed, otherActions, rol
                   </button>
                   <div className="pipe-row__actions">
                     {kind === "interview" ? (
-                      <button type="button" className="chip-button chip-button--violet" aria-label={`Prepare for ${app.company}`} onClick={onPrep}>Prep</button>
+                      <button type="button" className="chip-button chip-button--violet" aria-label={`Prep for ${app.company}`} onClick={onPrep}>Prep</button>
                     ) : (
                       <>
-                        <button type="button" className="chip-button chip-button--success" aria-label={`Log a message to ${app.company}`} onClick={() => onFollowUp(app.id, "messaged")}><span aria-hidden="true">✅</span> Messaged</button>
-                        <button type="button" className="chip-button chip-button--accent" aria-label={`Log an email to ${app.company}`} onClick={() => onFollowUp(app.id, "email_instead")}><span aria-hidden="true">📧</span> Emailed</button>
+                        <button type="button" className="chip-button chip-button--success" aria-label={`Messaged ${app.company}`} onClick={() => onFollowUp(app.id, "messaged")}><span aria-hidden="true">✅</span> Messaged</button>
+                        <button type="button" className="chip-button chip-button--accent" aria-label={`Emailed ${app.company}`} onClick={() => onFollowUp(app.id, "email_instead")}><span aria-hidden="true">📧</span> Emailed</button>
                       </>
                     )}
                     {kind === "due" && (
-                      <button type="button" className="chip-button" aria-label={`Snooze ${app.company} for 3 days`} onClick={() => onSchedule([app.id], 3, `${app.company} follow-up snoozed for 3 days`)}>Snooze 3d</button>
+                      <button type="button" className="chip-button" aria-label={`Snooze 3d: ${app.company}`} onClick={() => onSchedule([app.id], 3, `${app.company} follow-up snoozed for 3 days`)}>Snooze 3d</button>
                     )}
                   </div>
                 </li>

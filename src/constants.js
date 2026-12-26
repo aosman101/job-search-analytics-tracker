@@ -16,8 +16,7 @@ export function hasKnownRole(app) {
  *
  * Colour deliberately lives in CSS, not here. Each status carries the name of
  * its token so a component can either stamp `data-status` (styling resolves in
- * the stylesheet) or read `cssVar` at runtime for canvas/SVG contexts like
- * Recharts that cannot consume a CSS class. That keeps light and dark in step
+ * the stylesheet) or use `cssVar` directly. That keeps light and dark in step
  * from a single definition.
  *
  * `emoji` is not decoration: the status scale always ships colour alongside an

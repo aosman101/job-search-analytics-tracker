@@ -21,14 +21,9 @@
     <meta name="twitter:description" content="A personal dashboard for applications, pipeline management, and analytics." />
     <meta name="twitter:image" content="https://aosman101.github.io/job-search-analytics-tracker/social-preview.png" />
 
-    <!-- Fonts fetched in parallel with the stylesheet. An @import inside the CSS
-         would queue the font request behind it and delay first paint. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
-    />
+    <!-- The two fonts every page uses, fetched alongside the stylesheet. -->
+    <link rel="preload" href="/src/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
 
     <title>Job Tracker Analytics</title>
 

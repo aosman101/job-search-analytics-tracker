@@ -2,9 +2,11 @@ import { Suspense, lazy, useRef, useState } from "react";
 import { Lock, Monitor as MonitorIcon, Moon, Sun } from "lucide-react";
 import {
   AUTH_SESSION_KEY,
+  loadSeed,
   readUnlockedSession,
   unlockSeed,
 } from "./auth";
+import ErrorBoundary from "./components/ErrorBoundary";
 import changelog from "./data/changelog.json";
 import { useTheme } from "./useTheme";
 import { formatDate } from "./utils/dates";
@@ -46,11 +48,18 @@ export default function App() {
       setApps(nextApps);
       setAuthenticated(true);
       setPassword("");
-    } catch (_) {
-      setError("Incorrect username or password.");
+    } catch (failure) {
+      // A failed download or an old browser isn't a wrong password.
+      setError(["load", "unsupported"].includes(failure.code) ? failure.message : "Incorrect username or password.");
     } finally {
       setBusy(false);
     }
+  }
+
+  function openSignIn() {
+    signInRef.current?.showModal();
+    // Fetched while the password is typed, so unlocking doesn't wait for it.
+    loadSeed().catch(() => {});
   }
 
   function handleLogout() {
@@ -63,9 +72,11 @@ export default function App() {
 
   if (authenticated) {
     return (
-      <Suspense fallback={<main className="login-shell"><div className="login-card"><p className="card-kicker">Loading</p><h1 className="login-title">Preparing your tracker…</h1></div></main>}>
-        <JobTracker initialApps={apps} onLogout={handleLogout} />
-      </Suspense>
+      <ErrorBoundary offerBackup>
+        <Suspense fallback={<main className="login-shell"><div className="login-card"><p className="card-kicker">Loading</p><h1 className="login-title">Preparing your tracker…</h1></div></main>}>
+          <JobTracker initialApps={apps} onLogout={handleLogout} />
+        </Suspense>
+      </ErrorBoundary>
     );
   }
 
@@ -85,7 +96,7 @@ export default function App() {
               >
                 <ThemeIcon size={16} aria-hidden="true" />
               </button>
-              <button type="button" className="app-button app-button--ghost" onClick={() => signInRef.current?.showModal()}>
+              <button type="button" className="app-button app-button--ghost" onClick={openSignIn}>
                 <Lock size={15} aria-hidden="true" />
                 Owner sign in
               </button>
@@ -100,10 +111,13 @@ export default function App() {
       </header>
 
       <div className="visit-main">
-        <section aria-label="Live demo">
-          <Suspense fallback={<div className="demo-loading">Loading the demo…</div>}>
-            <DemoTracker theme={resolvedTheme} />
-          </Suspense>
+        <section aria-labelledby="demo-title">
+          <h2 className="sr-only" id="demo-title">Live demo</h2>
+          <ErrorBoundary>
+            <Suspense fallback={<div className="demo-loading">Loading the demo…</div>}>
+              <DemoTracker />
+            </Suspense>
+          </ErrorBoundary>
         </section>
 
         <div className="visit-about">

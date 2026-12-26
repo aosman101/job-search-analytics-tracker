@@ -1,9 +1,10 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { useToday } from "../../useToday";
 import { FOLLOWUP_STATUS, SECURED_STATUS, STATUS_CONFIG } from "../../constants";
 import { filterApplications } from "../../utils/applicationFilters";
 import { applyStatusTransition, normalizeApplications, recordFollowUp, rescheduleFollowUp } from "../../utils/applicationLifecycle";
 import { buildTrackerMetrics } from "../../utils/applicationMetrics";
-import { formatDate, todayISO } from "../../utils/dates";
+import { formatDate } from "../../utils/dates";
 import { sideActions, topValues } from "../../utils/home";
 import { buildTimeline } from "../../utils/timeline";
 import HomeView from "../home/HomeView";
@@ -44,8 +45,8 @@ function DemoDialog({ label, onClose, children }) {
  * this component's state: nothing is read from or written to storage, and the
  * Gmail sync is never mounted, so it can't touch the owner's data.
  */
-export default function DemoTracker({ theme }) {
-  const today = todayISO();
+export default function DemoTracker() {
+  const today = useToday();
   const [apps, setApps] = useState(() => buildDemoApps(today));
   const [tab, setTab] = useState("Home");
   const [pipelineFilter, setPipelineFilter] = useState("all");
@@ -58,7 +59,7 @@ export default function DemoTracker({ theme }) {
   const [notice, setNotice] = useState(null);
   const nextId = useRef(1000);
 
-  const metrics = useMemo(() => buildTrackerMetrics(apps), [apps]);
+  const metrics = useMemo(() => buildTrackerMetrics(apps, { today }), [apps, today]);
   const listed = filterApplications(metrics.sorted, { search, status }, today);
   const openApp = apps.find((app) => app.id === openId) || null;
 
@@ -211,7 +212,7 @@ export default function DemoTracker({ theme }) {
 
         {tab === "Analytics" && (
           <Suspense fallback={<div className="suspense-fallback">Loading analytics…</div>}>
-            <AnalyticsView apps={apps} theme={theme} />
+            <AnalyticsView apps={apps} />
           </Suspense>
         )}
       </div>
