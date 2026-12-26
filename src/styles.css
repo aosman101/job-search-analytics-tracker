@@ -2085,7 +2085,14 @@ textarea.field__control {
   background: var(--surface);
 }
 
-.loading-shell p {
+.loading-shell .empty-state {
+  max-width: 520px;
+  margin: 20px;
+}
+
+.loading-shell > p {
+  padding: 0 20px;
+  text-align: center;
   color: var(--muted);
   font-family: "Fraunces", Georgia, serif;
   font-size: 15px;

@@ -367,162 +367,162 @@ export default function JobTracker({ initialApps = [], onLogout = null }) {
       <div role="tabpanel" id={panelDomId(activeTab)} aria-labelledby={tabDomId(activeTab)} tabIndex={0} className="tracker-main">
         {/* Keyed by tab, so a crash in one screen clears when you switch away. */}
         <ErrorBoundary key={activeTab} offerBackup>
-        {/* Interview Prep opens straight onto the practice card, so its heading is for screen readers only. */}
-        {activeTab === "Interview Prep" && <h2 className="sr-only">Interview Prep</h2>}
-        {activeTab !== "Interview Prep" && (
-          <div className="dash-grid dash-grid--split">
-            <SectionCard title={activeTabMeta.id} subtitle={activeTabMeta.description} level={2}>
-              <p className="section-lede">{homeInsight}</p>
-            </SectionCard>
-            <SectionCard
-              title="Today"
-              level={2}
-              subtitle="Quick pulse on the search"
-              actions={
+          {/* Interview Prep opens straight onto the practice card, so its heading is for screen readers only. */}
+          {activeTab === "Interview Prep" && <h2 className="sr-only">Interview Prep</h2>}
+          {activeTab !== "Interview Prep" && (
+            <div className="dash-grid dash-grid--split">
+              <SectionCard title={activeTabMeta.id} subtitle={activeTabMeta.description} level={2}>
+                <p className="section-lede">{homeInsight}</p>
+              </SectionCard>
+              <SectionCard
+                title="Today"
+                level={2}
+                subtitle="Quick pulse on the search"
+                actions={
+                  <button
+                    type="button"
+                    className="soft-button soft-button--icon"
+                    disabled={gmail.syncing}
+                    onClick={() => ((gmail.settings.connected && gmail.settings.clientId) || gmail.bridgeReady ? gmail.sync({ interactive: true }) : setGmailOpen(true))}
+                    title={gmail.settings.connected ? "Check Gmail for new confirmations and rejections" : "Connect Gmail to log applications automatically"}
+                  >
+                    <Mail size={14} aria-hidden="true" />
+                    {gmail.syncing ? "Syncing…" : gmail.settings.connected || gmail.bridgeReady ? "Sync Gmail" : "Connect Gmail"}
+                  </button>
+                }
+              >
+                <div className="pulse-grid">
+                  {[
+                    { label: "Applied", value: todayCount, token: "var(--status-applied)" },
+                    { label: "Due", value: dueFollowUps.length, token: "var(--status-followup)" },
+                    { label: "Interviews", value: interviewQueue.length, token: "var(--status-interview)" },
+                  ].map((item) => (
+                    <div key={item.label} className="pulse-item" style={{ "--pulse-ink": item.token }}>
+                      <div className="pulse-item__value">{item.value}</div>
+                      <div className="pulse-item__label">{item.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </SectionCard>
+            </div>
+          )}
+
+          {newlyGhosted.length > 0 && (
+            <div className="banner">
+              <div>
+                <p className="banner__title">
+                  <span aria-hidden="true">👻 </span>
+                  {newlyGhosted.length} application{newlyGhosted.length !== 1 ? "s have" : " has"} been auto-marked as Ghosted (no response after {GHOST_DAYS} days):
+                </p>
+                {newlyGhosted.map((a, i) => (
+                  <p key={a.id || i} className="banner__line">→ <strong>{a.company}</strong> — {a.role} (applied {formatDate(a.dateApplied)})</p>
+                ))}
+                <button type="button" className="banner__dismiss" onClick={() => clearNewlyGhosted()}>Dismiss</button>
+              </div>
+            </div>
+          )}
+
+          {/* Home and Pipeline list the due follow-ups themselves; Interview Prep stays clear for practice. */}
+          {bannerDue.length > 0 && !["Home", "Pipeline", "Interview Prep"].includes(activeTab) && !isDismissed(bannerKey) && (
+            <div className="banner" data-tone="warning">
+              <p className="banner__title">
+                <span aria-hidden="true">🔔 </span>
+                {bannerDue.length} follow-up{bannerDue.length !== 1 ? "s are" : " is"} due.
+              </p>
+              <div className="banner__actions">
+                <button type="button" className="banner__count" onClick={() => setActiveTab("Pipeline")}>
+                  Open Pipeline
+                </button>
                 <button
                   type="button"
-                  className="soft-button soft-button--icon"
-                  disabled={gmail.syncing}
-                  onClick={() => ((gmail.settings.connected && gmail.settings.clientId) || gmail.bridgeReady ? gmail.sync({ interactive: true }) : setGmailOpen(true))}
-                  title={gmail.settings.connected ? "Check Gmail for new confirmations and rejections" : "Connect Gmail to log applications automatically"}
+                  className="banner__close"
+                  aria-label="Dismiss follow-up notification until tomorrow"
+                  title="Hide until tomorrow, or until another follow-up falls due"
+                  onClick={() => dismiss([bannerKey])}
                 >
-                  <Mail size={14} aria-hidden="true" />
-                  {gmail.syncing ? "Syncing…" : gmail.settings.connected || gmail.bridgeReady ? "Sync Gmail" : "Connect Gmail"}
+                  <X size={14} aria-hidden="true" />
                 </button>
-              }
-            >
-              <div className="pulse-grid">
-                {[
-                  { label: "Applied", value: todayCount, token: "var(--status-applied)" },
-                  { label: "Due", value: dueFollowUps.length, token: "var(--status-followup)" },
-                  { label: "Interviews", value: interviewQueue.length, token: "var(--status-interview)" },
-                ].map((item) => (
-                  <div key={item.label} className="pulse-item" style={{ "--pulse-ink": item.token }}>
-                    <div className="pulse-item__value">{item.value}</div>
-                    <div className="pulse-item__label">{item.label}</div>
-                  </div>
-                ))}
               </div>
-            </SectionCard>
-          </div>
-        )}
-
-        {newlyGhosted.length > 0 && (
-          <div className="banner">
-            <div>
-              <p className="banner__title">
-                <span aria-hidden="true">👻 </span>
-                {newlyGhosted.length} application{newlyGhosted.length !== 1 ? "s have" : " has"} been auto-marked as Ghosted (no response after {GHOST_DAYS} days):
-              </p>
-              {newlyGhosted.map((a, i) => (
-                <p key={a.id || i} className="banner__line">→ <strong>{a.company}</strong> — {a.role} (applied {formatDate(a.dateApplied)})</p>
-              ))}
-              <button type="button" className="banner__dismiss" onClick={() => clearNewlyGhosted()}>Dismiss</button>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Home and Pipeline list the due follow-ups themselves; Interview Prep stays clear for practice. */}
-        {bannerDue.length > 0 && !["Home", "Pipeline", "Interview Prep"].includes(activeTab) && !isDismissed(bannerKey) && (
-          <div className="banner" data-tone="warning">
-            <p className="banner__title">
-              <span aria-hidden="true">🔔 </span>
-              {bannerDue.length} follow-up{bannerDue.length !== 1 ? "s are" : " is"} due.
-            </p>
-            <div className="banner__actions">
-              <button type="button" className="banner__count" onClick={() => setActiveTab("Pipeline")}>
-                Open Pipeline
-              </button>
-              <button
-                type="button"
-                className="banner__close"
-                aria-label="Dismiss follow-up notification until tomorrow"
-                title="Hide until tomorrow, or until another follow-up falls due"
-                onClick={() => dismiss([bannerKey])}
-              >
-                <X size={14} aria-hidden="true" />
-              </button>
+          {/* The daily logging nudge would only push the review and practice tabs down. */}
+          {!["Pipeline", "Analytics", "Interview Prep"].includes(activeTab) && (
+            <div className="banner" data-tone={todayBannerTone}>
+              <div>
+                <p className="banner__title">
+                  <span aria-hidden="true">{isWeekendToday ? "🛋️ " : "📆 "}</span>{todayBannerMessage}
+                </p>
+                <p className="banner__helper">{todayBannerHelper}</p>
+              </div>
+              <div className="banner__count">{todayCount} logged today</div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* The daily logging nudge would only push the review and practice tabs down. */}
-        {!["Pipeline", "Analytics", "Interview Prep"].includes(activeTab) && (
-          <div className="banner" data-tone={todayBannerTone}>
-            <div>
-              <p className="banner__title">
-                <span aria-hidden="true">{isWeekendToday ? "🛋️ " : "📆 "}</span>{todayBannerMessage}
-              </p>
-              <p className="banner__helper">{todayBannerHelper}</p>
-            </div>
-            <div className="banner__count">{todayCount} logged today</div>
-          </div>
-        )}
+          {activeTab === "Home" && (
+            <HomeView
+              apps={apps}
+              metrics={metrics}
+              isDismissed={isDismissed}
+              otherActions={sideActions(metrics.nextActions)}
+              roleFocus={roleFocus}
+              locationFocus={locationFocus}
+              onAction={handleNextAction}
+              onOpen={setDetailId}
+              onAdd={openNewApplication}
+              onFollowUp={handleFollowUpStatus}
+              onSchedule={setFollowUpIn}
+              onPrep={() => setActiveTab("Interview Prep")}
+              onOpenPipeline={(filter) => { setPipelineFilter(filter); setActiveTab("Pipeline"); }}
+              onSearch={(term) => { showApplications({ search: term }); }}
+              onShowAll={() => setActiveTab("Job Search")}
+            />
+          )}
 
-        {activeTab === "Home" && (
-          <HomeView
-            apps={apps}
-            metrics={metrics}
-            isDismissed={isDismissed}
-            otherActions={sideActions(metrics.nextActions)}
-            roleFocus={roleFocus}
-            locationFocus={locationFocus}
-            onAction={handleNextAction}
-            onOpen={setDetailId}
-            onAdd={openNewApplication}
-            onFollowUp={handleFollowUpStatus}
-            onSchedule={setFollowUpIn}
-            onPrep={() => setActiveTab("Interview Prep")}
-            onOpenPipeline={(filter) => { setPipelineFilter(filter); setActiveTab("Pipeline"); }}
-            onSearch={(term) => { showApplications({ search: term }); }}
-            onShowAll={() => setActiveTab("Job Search")}
-          />
-        )}
+          {activeTab === "Job Search" && (
+            <JobSearchView
+              apps={apps}
+              today={today}
+              filters={filters}
+              onFilter={updateFilters}
+              onClear={clearFilters}
+              filtersActive={filtersActive}
+              searchInputRef={searchInputRef}
+              actions={cardActions}
+              onAdd={openNewApplication}
+              onNotify={showToast}
+            />
+          )}
 
-        {activeTab === "Job Search" && (
-          <JobSearchView
-            apps={apps}
-            today={today}
-            filters={filters}
-            onFilter={updateFilters}
-            onClear={clearFilters}
-            filtersActive={filtersActive}
-            searchInputRef={searchInputRef}
-            actions={cardActions}
-            onAdd={openNewApplication}
-            onNotify={showToast}
-          />
-        )}
+          {activeTab === "Pipeline" && (
+            <PipelineView
+              apps={apps}
+              metrics={metrics}
+              today={today}
+              initialFilter={pipelineFilter}
+              isDismissed={isDismissed}
+              onDismiss={dismissPipelineItems}
+              onRestore={restorePipelineItems}
+              onFollowUp={handleFollowUpStatus}
+              onSchedule={setFollowUpIn}
+              onOpen={setDetailId}
+              onSecured={setSecuredId}
+              onPrep={() => setActiveTab("Interview Prep")}
+              onShowStatus={(status) => { showApplications({ status }); }}
+            />
+          )}
 
-        {activeTab === "Pipeline" && (
-          <PipelineView
-            apps={apps}
-            metrics={metrics}
-            today={today}
-            initialFilter={pipelineFilter}
-            isDismissed={isDismissed}
-            onDismiss={dismissPipelineItems}
-            onRestore={restorePipelineItems}
-            onFollowUp={handleFollowUpStatus}
-            onSchedule={setFollowUpIn}
-            onOpen={setDetailId}
-            onSecured={openSecuredPrompt}
-            onPrep={() => setActiveTab("Interview Prep")}
-            onShowStatus={(status) => { showApplications({ status }); }}
-          />
-        )}
+          {activeTab === "Analytics" && (
+            <Suspense fallback={<div className="suspense-fallback">Loading analytics…</div>}>
+              <AnalyticsView apps={apps} />
+            </Suspense>
+          )}
 
-        {activeTab === "Analytics" && (
-          <Suspense fallback={<div className="suspense-fallback">Loading analytics…</div>}>
-            <AnalyticsView apps={apps} />
-          </Suspense>
-        )}
-
-        {activeTab === "Interview Prep" && (
-          <Suspense fallback={<div className="suspense-fallback">Loading interview prep…</div>}>
-            <InterviewPrep apps={apps} />
-          </Suspense>
-        )}
+          {activeTab === "Interview Prep" && (
+            <Suspense fallback={<div className="suspense-fallback">Loading interview prep…</div>}>
+              <InterviewPrep apps={apps} />
+            </Suspense>
+          )}
         </ErrorBoundary>
       </div>
 

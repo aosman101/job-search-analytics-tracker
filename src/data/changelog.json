@@ -1,5 +1,10 @@
 [
   {
+    "date": "2026-12-26",
+    "title": "Faster, and safer with your data",
+    "note": "The front page downloads about half as much. Open tabs now stay in step, the date rolls over at midnight, a slow start can't overwrite saved applications, and undoing a Gmail sync keeps your later edits."
+  },
+  {
     "date": "2026-12-15",
     "title": "Try it without signing in",
     "note": "The front page now runs a live demo filled with placeholders. Interview Prep became practice cards with short speaking points, a searchable answer list, and a one-page cheat sheet."

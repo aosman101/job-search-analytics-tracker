@@ -1,8 +1,8 @@
 # Job Tracker Analytics
 
 <p align="center">
-  <img alt="React 19" src="https://img.shields.io/badge/React-19.2.5-61DAFB?logo=react&logoColor=0b1220" />
-  <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8.0.8-646CFF?logo=vite&logoColor=white" />
+  <img alt="React 19" src="https://img.shields.io/badge/React-19.3.1-61DAFB?logo=react&logoColor=0b1220" />
+  <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8.4.6-646CFF?logo=vite&logoColor=white" />
   <img alt="GitHub Pages" src="https://img.shields.io/badge/GitHub_Pages-Ready-0F172A?logo=github&logoColor=white" />
   <a href="https://aosman101.github.io/job-search-analytics-tracker/"><img alt="Live Site" src="https://img.shields.io/badge/Live_Site-Open-10B981?logo=googlechrome&logoColor=white" /></a>
   <img alt="Local Storage" src="https://img.shields.io/badge/Storage-IndexedDB_%2B_localStorage-1F4E79" />
@@ -35,6 +35,7 @@ flowchart LR
 - Record interview dates, snooze or schedule follow-up reminders, and see a timeline for each application.
 - Get warned about duplicate applications and export the current list to CSV.
 - Dismiss Pipeline reminders and the follow-ups-due banner. A dismissed reminder comes back when its date, stage, or follow-ups change, and can be undone or restored.
+- Stay in step across open tabs, so two tabs never overwrite each other, and roll over to the new day at midnight.
 - Allow importing and exporting of JSON backups.
 - Sync with Gmail: add applications from confirmation emails (LinkedIn, Indeed, Greenhouse, Lever, Workday, company sites), and mark them Rejected or Interview when those emails arrive.
 - Initialise the app using an encrypted starter dataset upon first unlock.
@@ -44,6 +45,12 @@ flowchart LR
 ```bash
 npm install
 npm run dev
+```
+
+Run the tests:
+
+```bash
+npm run test:run
 ```
 
 Build for production:
@@ -80,12 +87,12 @@ How it works:
 - The first sync looks back 30 days to 1 year (you choose). Later syncs only read new mail, and emails already processed are never applied twice.
 - Rejection emails move the matching application to **Rejected**, interview invites move it to **Interview**, and confirmations for untracked roles are added as **Applied**. Matching uses the company name, with the role as a tie-breaker.
 - Applications from email that don't name the role are tagged "add role", kept out of role analytics, and listed in the Priority Queue for review.
-- Records added from email get a "from Gmail" flag. The details view links each email back to Gmail. Every sync can be undone from the toast.
+- Records added from email get a "from Gmail" flag. The details view links each email back to Gmail. Every sync can be undone from the toast, and undoing keeps any edits you made since.
 - With Google sign-in, the browser token lasts one hour. While a token is valid, the tracker syncs when opened and every 15 minutes. After that, click **Sync now** (Google won't ask again once you've approved it). A static site cannot sync while the tab is closed.
 
 ## Deploy
 
-The GitHub Actions workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) publishes the app to GitHub Pages from `main`.
+The GitHub Actions workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) publishes the app to GitHub Pages from `main`. The tests run first, and a failing test stops the release.
 
 ## Notes
 
