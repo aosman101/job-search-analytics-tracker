@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { todayISO } from "../utils/dates";
+import { makeId } from "../utils/ids";
 import { classifyEmail } from "./emailClassifier";
 import {
   clearCachedToken,
@@ -20,9 +21,13 @@ const AUTO_SYNC_INTERVAL_MS = 15 * 60 * 1000;
 // skewed timestamp) is not missed; processed ids stop it being applied twice.
 const RESYNC_OVERLAP_MS = 2 * DAY_MS;
 
-function makeId() {
-  try { return crypto.getRandomValues(new Uint32Array(1))[0]; }
-  catch (_) { return Date.now() + Math.floor(Math.random() * 100000); }
+/**
+ * Runs one sync at a time across every open tab, so two tabs can't both add the
+ * same new email. Background syncs give way; a sync you asked for waits its turn.
+ */
+function withSyncLock(interactive, run) {
+  if (!navigator.locks) return run();
+  return navigator.locks.request("adil-job-tracker-gmail", { ifAvailable: !interactive }, (lock) => (lock ? run() : null));
 }
 
 export function summarizeChanges(changes) {
@@ -41,9 +46,10 @@ export function summarizeChanges(changes) {
  *
  * `getApps` reads the latest list at the moment a sync lands (a sync can take
  * several seconds, during which the user may edit), and `commitApps` writes
- * and persists the result.
+ * and persists the result. Nothing syncs until `enabled`, because the list has
+ * to be loaded before emails can be matched against it.
  */
-export function useGmailSync({ getApps, commitApps, onResult }) {
+export function useGmailSync({ getApps, commitApps, onResult, enabled = true }) {
   const [settings, setSettings] = useState(readGmailSettings);
   const [syncing, setSyncing] = useState(false);
   const [progress, setProgress] = useState(null);
@@ -62,49 +68,52 @@ export function useGmailSync({ getApps, commitApps, onResult }) {
 
   const sync = useCallback(async ({ interactive = false, lookbackDays = 90 } = {}) => {
     if (syncingRef.current) return null;
-    const current = settingsRef.current;
-    const bridge = Boolean(current.bridgeUrl && current.bridgeKey);
-    let token = bridge ? null : readCachedToken();
-    if (!bridge && !token && !interactive) return null;
+    const configured = settingsRef.current;
+    if (!(configured.bridgeUrl && configured.bridgeKey) && !readCachedToken() && !interactive) return null;
 
     syncingRef.current = true;
     setSyncing(true);
     setError("");
     setProgress(null);
     try {
-      const startedAt = Date.now();
-      const sinceMs = current.lastSyncAt ? current.lastSyncAt - RESYNC_OVERLAP_MS : startedAt - lookbackDays * DAY_MS;
-      const skipIds = new Set(current.processedIds);
-      let email = current.email;
-      let emails;
-      if (bridge) {
-        const result = await fetchViaBridge(current.bridgeUrl, current.bridgeKey, { sinceMs, skipIds });
-        emails = result.emails;
-        email = result.account || email;
-      } else {
-        if (!token) token = await requestAccessToken(current.clientId, { hint: current.email });
-        email = email || await fetchProfileEmail(token);
-        emails = await fetchJobEmails(token, {
-          sinceMs,
-          skipIds,
-          onProgress: (done, total) => setProgress({ done, total }),
-        });
-      }
-      const events = emails.map(classifyEmail).filter(Boolean);
-      const before = getApps();
-      const { apps: next, changes } = applyEmailEvents(before, events, { makeId, today: todayISO() });
-      if (events.length > 0) commitApps(next);
+      return await withSyncLock(interactive, async () => {
+        // Another tab may have synced since this one last looked.
+        const stored = readGmailSettings();
+        const current = { ...settingsRef.current, lastSyncAt: stored.lastSyncAt, processedIds: stored.processedIds, log: stored.log };
+        const startedAt = Date.now();
+        const sinceMs = current.lastSyncAt ? current.lastSyncAt - RESYNC_OVERLAP_MS : startedAt - lookbackDays * DAY_MS;
+        const skipIds = new Set(current.processedIds);
+        let email = current.email;
+        let emails;
+        if (current.bridgeUrl && current.bridgeKey) {
+          const result = await fetchViaBridge(current.bridgeUrl, current.bridgeKey, { sinceMs, skipIds });
+          emails = result.emails;
+          email = result.account || email;
+        } else {
+          const token = readCachedToken() || await requestAccessToken(current.clientId, { hint: current.email });
+          email = email || await fetchProfileEmail(token);
+          emails = await fetchJobEmails(token, {
+            sinceMs,
+            skipIds,
+            onProgress: (done, total) => setProgress({ done, total }),
+          });
+        }
+        const events = emails.map(classifyEmail).filter(Boolean);
+        const before = getApps();
+        const { apps: after, changes } = applyEmailEvents(before, events, { makeId, today: todayISO() });
+        if (events.length > 0) commitApps(after);
 
-      const entry = { at: startedAt, scanned: emails.length, matched: events.length, changes };
-      saveSettings({
-        connected: true,
-        email,
-        lastSyncAt: startedAt,
-        processedIds: [...current.processedIds, ...emails.map((e) => e.id)],
-        log: changes.length > 0 ? [entry, ...current.log] : current.log,
+        const entry = { at: startedAt, scanned: emails.length, matched: events.length, changes };
+        saveSettings({
+          connected: true,
+          email,
+          lastSyncAt: startedAt,
+          processedIds: [...current.processedIds, ...emails.map((e) => e.id)],
+          log: changes.length > 0 ? [entry, ...current.log] : current.log,
+        });
+        onResultRef.current?.({ changes, before, after, scanned: emails.length, interactive });
+        return changes;
       });
-      onResultRef.current?.({ changes, before, scanned: emails.length, interactive });
-      return changes;
     } catch (err) {
       if (err.code === "auth") saveSettings({ connected: true });
       setError(err.message || "Gmail sync failed.");
@@ -123,7 +132,7 @@ export function useGmailSync({ getApps, commitApps, onResult }) {
   // would be blocked.
   const bridgeReady = Boolean(settings.bridgeUrl && settings.bridgeKey);
   useEffect(() => {
-    if (!settings.autoSync || (!settings.connected && !bridgeReady)) return undefined;
+    if (!enabled || !settings.autoSync || (!settings.connected && !bridgeReady)) return undefined;
     const run = () => { if (bridgeReady || readCachedToken()) sync(); };
     run();
     const timer = setInterval(run, AUTO_SYNC_INTERVAL_MS);
@@ -133,7 +142,7 @@ export function useGmailSync({ getApps, commitApps, onResult }) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [settings.connected, settings.autoSync, bridgeReady, sync]);
+  }, [enabled, settings.connected, settings.autoSync, bridgeReady, sync]);
 
   const disconnect = useCallback(() => {
     revokeAccess();
