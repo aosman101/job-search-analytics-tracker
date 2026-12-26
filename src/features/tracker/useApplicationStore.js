@@ -133,7 +133,7 @@ export function useApplicationStore({ initialApps, today, onError }) {
         else setHealth({ level: "ok", backend: "IndexedDB", message: "Healthy" });
         return;
       }
-      if (candidates.some((candidate) => candidate.error)) {
+      if (candidates.some((candidate) => candidate.source === "indexeddb" && candidate.error)) {
         setPhase("failed");
         return;
       }

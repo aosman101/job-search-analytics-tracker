@@ -79,7 +79,13 @@ export function useGmailSync({ getApps, commitApps, onResult, enabled = true }) 
       return await withSyncLock(interactive, async () => {
         // Another tab may have synced since this one last looked.
         const stored = readGmailSettings();
-        const current = { ...settingsRef.current, lastSyncAt: stored.lastSyncAt, processedIds: stored.processedIds, log: stored.log };
+        const mine = settingsRef.current;
+        const current = {
+          ...mine,
+          lastSyncAt: Math.max(mine.lastSyncAt || 0, stored.lastSyncAt || 0) || null,
+          processedIds: [...new Set([...mine.processedIds, ...stored.processedIds])],
+          log: stored.log.length > 0 ? stored.log : mine.log,
+        };
         const startedAt = Date.now();
         const sinceMs = current.lastSyncAt ? current.lastSyncAt - RESYNC_OVERLAP_MS : startedAt - lookbackDays * DAY_MS;
         const skipIds = new Set(current.processedIds);

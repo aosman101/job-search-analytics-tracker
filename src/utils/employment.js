@@ -41,6 +41,15 @@ export function formatTenure(days) {
   return months === 0 ? `${years} yr${years !== 1 ? "s" : ""}` : `${years} yr${years !== 1 ? "s" : ""} ${months} mo`;
 }
 
+/** One-line summary for a secured job, e.g. "Worked 1 yr 3 mo · finished 2026-01-31". */
+export function employmentSummary(app, today = todayISO()) {
+  const state = employmentState(app, today);
+  if (state === "unknown") return "Start date not set";
+  if (state === "upcoming") return `Starts ${app.startDate}`;
+  const tenure = formatTenure(tenureDays(app, today));
+  return state === "finished" ? `Worked ${tenure} · finished ${app.endDate}` : `${tenure} so far · started ${app.startDate}`;
+}
+
 /** Validation for the start/end pair; returns an error message or "". */
 export function validateEmploymentDates({ startDate, endDate }) {
   if (!startDate) return "Add the date you started the job.";
