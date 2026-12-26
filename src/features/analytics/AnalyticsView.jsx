@@ -1,46 +1,9 @@
 import { useMemo, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import SectionCard from "../../components/SectionCard";
 import { MIN_SAMPLE, RANGES, buildAnalytics } from "../../utils/analytics";
 import { addDays, formatDate, todayISO } from "../../utils/dates";
 import { buildEmploymentMetrics, formatTenure } from "../../utils/employment";
-import { useChartTokens } from "../../useChartTokens";
-
-function SectionCard({ title, subtitle, actions = null, children, className = "" }) {
-  return (
-    <section className={`section-card ${className}`.trim()}>
-      {(title || subtitle || actions) && (
-        <div className="section-card__header">
-          <div>
-            {title && <h3 className="section-card__title">{title}</h3>}
-            {subtitle && <p className="section-card__subtitle">{subtitle}</p>}
-          </div>
-          {actions}
-        </div>
-      )}
-      {children}
-    </section>
-  );
-}
-
-/** Shared Recharts tooltip styling so every chart matches the active theme. */
-function tooltipProps(t) {
-  return {
-    contentStyle: {
-      background: t["--chart-tooltip-bg"],
-      border: `1px solid ${t["--chart-tooltip-border"]}`,
-      borderRadius: 8,
-      color: t["--ink"],
-      fontSize: 12,
-    },
-    labelStyle: { color: t["--muted"], fontWeight: 700 },
-    itemStyle: { color: t["--ink"] },
-    cursor: { fill: t["--chart-track"] },
-  };
-}
-
-function axisProps(t) {
-  return { tick: { fontSize: 11, fill: t["--chart-label"] }, stroke: t["--chart-axis"], tickLine: false };
-}
+import BarChart from "./BarChart";
 
 function Segmented({ label, options, value, onChange }) {
   return (
@@ -65,9 +28,9 @@ function Segmented({ label, options, value, onChange }) {
  * they take a single-hue ramp that darkens with depth rather than a rotating
  * set of hues.
  */
-function SankeyFunnel({ stages: counts, tokens }) {
+function SankeyFunnel({ stages: counts }) {
   const ramp = ["--funnel-1", "--funnel-2", "--funnel-3", "--funnel-4", "--funnel-5", "--status-secured"];
-  const stages = counts.map((stage, index) => ({ ...stage, color: tokens[ramp[index]] }));
+  const stages = counts.map((stage, index) => ({ ...stage, color: `var(${ramp[index]})` }));
   const maxCount = stages[0].count || 1;
   const width = 600;
   const height = 220;
@@ -99,7 +62,7 @@ function SankeyFunnel({ stages: counts, tokens }) {
                   <>
                     <path d={`M ${x + barWidth} ${y} C ${midX} ${y}, ${midX} ${ny}, ${nx} ${ny} L ${nx} ${ny + nextHeight} C ${midX} ${ny + nextHeight}, ${midX} ${y + barHeight}, ${x + barWidth} ${y + barHeight} Z`} fill={stage.color} fillOpacity={0.15} />
                     {conversion !== null && (
-                      <text x={midX} y={(y + barHeight / 2 + ny + nextHeight / 2) / 2} textAnchor="middle" fontSize={10} fontWeight={700} fill={tokens["--chart-label"]}>{conversion}%</text>
+                      <text x={midX} y={(y + barHeight / 2 + ny + nextHeight / 2) / 2} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--chart-label)">{conversion}%</text>
                     )}
                   </>
                 );
@@ -107,8 +70,8 @@ function SankeyFunnel({ stages: counts, tokens }) {
               <rect x={x} y={y} width={barWidth} height={barHeight} rx={4} fill={stage.color} />
               {/* Counts and labels wear text tokens, not the series colour, so
                   they stay legible against both surfaces. */}
-              <text x={x + barWidth / 2} y={y - 8} textAnchor="middle" fontSize={15} fontWeight={800} fill={tokens["--ink"]}>{stage.count}</text>
-              <text x={x + barWidth / 2} y={height + 30} textAnchor="middle" fontSize={10} fill={tokens["--chart-label"]} fontWeight={600}>{stage.label}</text>
+              <text x={x + barWidth / 2} y={y - 8} textAnchor="middle" fontSize={15} fontWeight={800} fill="var(--ink)">{stage.count}</text>
+              <text x={x + barWidth / 2} y={height + 30} textAnchor="middle" fontSize={10} fill="var(--chart-label)" fontWeight={600}>{stage.label}</text>
             </g>
           );
         })}
@@ -121,11 +84,13 @@ function SankeyFunnel({ stages: counts, tokens }) {
 // separation in both themes, which is why "still open" sits between the two
 // outcomes rather than on top.
 const OUTCOMES = [
-  { key: "progressed", label: "Reached interview", token: "--status-offer" },
-  { key: "open", label: "Still open", token: "--status-applied" },
-  { key: "rejected", label: "Rejected, no interview", token: "--status-rejected" },
-  { key: "silent", label: "Ghosted or withdrawn", token: "--status-ghosted" },
+  { key: "progressed", label: "Reached interview", color: "var(--status-offer)" },
+  { key: "open", label: "Still open", color: "var(--status-applied)" },
+  { key: "rejected", label: "Rejected, no interview", color: "var(--status-rejected)" },
+  { key: "silent", label: "Ghosted or withdrawn", color: "var(--status-ghosted)" },
 ];
+
+const REPLIES = [{ key: "count", label: "Replies", color: "var(--status-applied)" }];
 
 const SEGMENT_TABS = [
   { id: "source", label: "Source", empty: "Add a source to applications to compare channels." },
@@ -138,8 +103,7 @@ const AGE_TOKENS = { fresh: "var(--status-offer)", ok: "var(--status-applied)", 
 
 const days = (value) => (value === null ? "—" : `${value}d`);
 
-export default function AnalyticsView({ apps, theme }) {
-  const t = useChartTokens(theme);
+export default function AnalyticsView({ apps }) {
   const [rangeId, setRangeId] = useState("all");
   const [segmentId, setSegmentId] = useState("source");
   const range = RANGES.find((item) => item.id === rangeId) || RANGES[2];
@@ -225,29 +189,17 @@ export default function AnalyticsView({ apps, theme }) {
             subtitle={`Grouped by the ${data.cohorts.unit} each application was sent${data.cohorts.trimmed ? `, latest 12 ${data.cohorts.unit}s` : ""}. Recent ${data.cohorts.unit}s carry more open applications because employers haven't answered yet.`}
             className="section-card--spaced"
           >
-            <div role="img" aria-label={`Applications per ${data.cohorts.unit} by outcome: ${data.cohorts.buckets.map((b) => `${b.label} ${b.total}`).join(", ")}`}>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={data.cohorts.buckets} margin={{ top: 10, right: 10, left: -20, bottom: 0 }} barCategoryGap="22%">
-                  <CartesianGrid vertical={false} stroke={t["--chart-grid"]} />
-                  <XAxis dataKey="label" {...axisProps(t)} minTickGap={12} />
-                  <YAxis {...axisProps(t)} allowDecimals={false} axisLine={false} />
-                  <Tooltip {...tooltipProps(t)} />
-                  {OUTCOMES.map((outcome) => (
-                    <Bar key={outcome.key} dataKey={outcome.key} stackId="outcome" name={outcome.label} fill={t[outcome.token]} stroke={t["--surface-chart"]} strokeWidth={1} maxBarSize={44} />
-                  ))}
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <BarChart caption={`Applications per ${data.cohorts.unit} by outcome`} unit={data.cohorts.unit === "month" ? "Month" : "Week"} data={data.cohorts.buckets} series={OUTCOMES} />
             <div className="chart-legend">
               {OUTCOMES.map((outcome) => (
-                <span key={outcome.key} className="chart-legend__item"><span className="chart-legend__swatch" style={{ background: t[outcome.token] }} />{outcome.label}</span>
+                <span key={outcome.key} className="chart-legend__item"><span className="chart-legend__swatch" style={{ background: outcome.color }} />{outcome.label}</span>
               ))}
             </div>
           </SectionCard>
 
           <div className="dash-grid dash-grid--auto">
             <SectionCard title="Application Funnel" subtitle="How far applications get, with the conversion between each step.">
-              <SankeyFunnel stages={data.funnel} tokens={t} />
+              <SankeyFunnel stages={data.funnel} />
             </SectionCard>
 
             <SectionCard title="How Long Replies Take" subtitle="Days from applying to the first answer of any kind.">
@@ -261,17 +213,7 @@ export default function AnalyticsView({ apps, theme }) {
                     <div><span className="fact-row__value">{days(timing.medianToInterview)}</span><span className="fact-row__label">to interview</span></div>
                     <div><span className="fact-row__value">{days(timing.medianToRejection)}</span><span className="fact-row__label">to rejection</span></div>
                   </div>
-                  <div role="img" aria-label={`Replies by days waited: ${timing.buckets.map((b) => `${b.label} ${b.count}`).join(", ")}`}>
-                    <ResponsiveContainer width="100%" height={170}>
-                      <BarChart data={timing.buckets} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                        <CartesianGrid vertical={false} stroke={t["--chart-grid"]} />
-                        <XAxis dataKey="label" {...axisProps(t)} interval={0} />
-                        <YAxis {...axisProps(t)} allowDecimals={false} axisLine={false} />
-                        <Tooltip {...tooltipProps(t)} />
-                        <Bar dataKey="count" name="Replies" fill={t["--status-applied"]} radius={[4, 4, 0, 0]} maxBarSize={48} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
+                  <BarChart caption="Replies by days waited" unit="Days waited" data={timing.buckets} series={REPLIES} height={130} />
                 </>
               )}
               {timing.undated > 0 && (

@@ -20,9 +20,9 @@ export default function SecuredDialog({ app, today, onSave, onClose }) {
   return (
     <>
       <div className="modal-header">
-        <h2 className="modal-title"><span aria-hidden="true">🏆 </span>{apdraft.status===SECURED_STATUS?"Employment Details":"Job Secured"}</h2>
+        <h2 className="modal-title"><span aria-hidden="true">🏆 </span>{app.status===SECURED_STATUS?"Employment Details":"Job Secured"}</h2>
         <p className="modal-subtitle">
-          {apdraft.company}{apdraft.role?` — ${target.role}`:""}. Add your dates so analytics can track how long you worked there.
+          {app.company}{app.role?` — ${app.role}`:""}. Add your dates so analytics can track how long you worked there.
         </p>
       </div>
       <div className="modal-body--flush">
